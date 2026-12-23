@@ -32,15 +32,23 @@ Jeśli zadanie wymaga zmiany w pliku drugiej strony (na przykład nowego zdarzen
 - Współrzędne fizyki: `u` = wschód, `v` = północ, `h` = góra. W obrazie: x = u, y = h, z = -v.
 - Krok fizyki to 1/240 s. `S` w `physics.js` to stan gracza, `cfg` to ustawienia.
 - `S.br`, `S.by`, `S.bp` to obrót deski: wokół osi długiej, w poziomie i pochylenie nosa.
-- Po każdej zmianie fizyki, trików lub placu uruchom `node test/book.js` (110 trików, 0 błędów) i `node test/slide.js` (0 przeskoków deski).
+- Po każdej zmianie fizyki, trików lub placu uruchom `node test/book.js` (110 trików, 0 błędów) `node test/slide.js` (0 przeskoków deski), `node test/slajdy.js` i `node test/chodzenie.js` (0 błędów).
 - Nowy trik dodaj w `src/tricks.js` razem z ruchem gałek, wtedy test sprawdzi go sam.
 
 ## Sterowanie grindami
 - Przednia gałka w górę i tylna w dół: 50-50. Sama tylna w dół: 5-0. Sama przednia w górę: nosegrind.
 - Tylna w dół po skosie: salad lub suski. Przednia w górę po skosie: crooked lub overcrook.
 - Tylna w dół i przednia w bok: smith lub feeble.
-- Sama przednia w bok: noseslide. Sama tylna w bok: tailslide. Obie w przeciwne boki: boardslide lub lipslide.
-- Rozpoznaje to funkcja `stickShape` w `src/physics.js`.
+- Sama przednia w bok: zawsze noseslide. Sama tylna w bok: zawsze tailslide. Obie w przeciwne boki: boardslide lub lipslide.
+- Obie w dół po skosie, w przeciwne boki: bluntslide. Obie w górę po skosie: noseblunt.
+- Frontside: przeszkoda jest po stronie palców stóp. Backside: po stronie pięt.
+- Po czystym ollie (gałka w dół, druga prosto w górę) ruch gałki w bok nigdy nie robi flipa. Pilnuje tego funkcja `straight`.
+- Gałki rozpoznaje `stickShape`, a stronę obrotu deski `slideSide`, obie w `src/physics.js`.
+
+## Chodzenie i skateshop
+- `S.mode==='walk'`: ruch w `stepWalk` (`src/physics.js`), animacja w `walkPose` (`src/skater.js`), kamera w `walkCam` (`src/main.js`).
+- Skateshop i przystanek: niewidoczne ściany do kolizji są w `src/world.js` (`SHOP`, `STOP`), wygląd w `src/scene.js` (`shop`, `busStop`).
+- Kroki wysyłają zdarzenie `step`, które `src/main.js` zamienia na dźwięk `push`. Osobny dźwięk kroków jest do zrobienia po stronie dźwięków.
 
 ## Znane braki
 - Dźwięki są do poprawy (opinia właściciela z 2026-12-23).

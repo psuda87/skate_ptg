@@ -287,7 +287,7 @@ const Phys = ((W) => {
   function stickSteer(i,back){ if(!cfg.stickTurn||S.load||S.man||Math.abs(i.rx)>.5) return 0; const x=i.lx,a=Math.abs(x); if(a<.22||a<Math.abs(i.ly)*.8) return 0; return Math.sign(x)*Math.min(1,(a-.22)/.7); }
   function stepGround(i,F){
     const {f:front,b:back}=F; let f=fwd(); if(S.stall) return stepStall(i,front,back);
-    const spc=!!(i.left||i.y), rev=!!(i.right||(i.l3&&i.r3)); 
+    const spc=!!i.left, rev=!!(i.right||(i.l3&&i.r3)); 
     if(spc&&!S.prevSp&&!S.load&&!S.man&&S.hippie<0&&S.cave<0){ if(S.s<.6){ S.cave=0; S.s=0; } else { S.hippie=0; S.push=-1; ev('hop',{}); } }
     if(S.cave>=0){ S.cave+=DT; S.s=0; if(S.cave>.42){ S.cave=-1; S.s=3.0; S.impact=.7; S.push=-1; pushTrick('Caveman'); ev('land',{v:2.5,clean:true}); } S.prevRB=rev; return; }
     if(S.hippie>=0){ S.hippie+=DT; if(S.hippie>.62){ S.hippie=-1; S.impact=.45; pushTrick('Hippie Jump'); ev('land',{v:2,clean:true}); } }
@@ -488,6 +488,32 @@ const Phys = ((W) => {
   function exitGrind(){ const g0=S.g; if(g0&&!g0.named&&g0.T>.08) nameGrind(); S.pend=null; S.ep=0; S.late=null; S.grabT=S.oneT=0; exitG(); if(g0&&g0.dark) darkFlip(); }
   function exitG(){ S.mode='air'; S.offG=true; S.h+=.03; S.airT=0; S.popT=9; S.spin=0; S.spinAcc=0; S.flip={roll:0,rollT:0,yaw:0,yawT:0,open:false}; S.caught=true; S.tweakArmed=false; S.trick={flips:0,shuv:0,body:0,nollie:false,sw:false,popped:false}; S.g=null; S.grindCd=.35; S.load=null; ev('exit',{}); }
 
+  // ── chodzenie: postać zeszła z deski i niesie ją w ręce ──
+  // i.cy = kierunek kamery. Lewa gałka chodzi względem kamery, R2 biegnie, A skacze.
+  const WR=.24, STEP=.40;                          // promień postaci i najwyższy stopień, na który da się wejść
+  function walkOn(){ if(S.mode!=='ground'||S.stall||S.rv||S.snap||S.cave>=0||S.hippie>=0) return false; const f=fwd(), v=Math.min(S.s,4.2);
+    S.vu=f[0]*v; S.vv=f[1]*v; S.vh=0; S.mode='walk'; S.walk={fall:false,air:0,ph:0,m:0}; S.load=null; S.man=null; S.push=-1; S.braking=false; S.combo=[]; S.trick=null; S.flip=null; S.steer=S.lean=0; S.by=S.br=S.bp=0; S.visYaw=0; S.s=v; S.slope=S.cross=0; S.prevA=true; ev('off',{}); return true; }
+  function walkOff(){ if(S.mode!=='walk'||S.walk.fall) return false; const t=S.time, safe=S.safe, v=Math.min(3.2,Math.hypot(S.vu,S.vv)); reset({u:S.u,v:S.v,yaw:v>.6?Math.atan2(S.vv,S.vu):S.yaw}); S.time=t; S.safe=safe; S.s=v; S.landT=.2; S.prevAny=S.prevSp=true; ev('on',{}); return true; }
+  // czy da się stanąć: nic wyższego niż stopień w kole wokół postaci
+  let nr=null;                                      // bryły w pobliżu, żeby nie przeglądać całego placu przy każdym sprawdzeniu
+  function blocked(u,v,h){ if(!nr||Math.abs(u-nr.u)>1||Math.abs(v-nr.v)>1) nr={u,v,L:W.prisms.filter(p=>p.x0<u+1.5&&p.x1>u-1.5&&p.y0<v+1.5&&p.y1>v-1.5)};
+    const hi=(x,y)=>{ for(const p of nr.L) if(x>=p.x0&&x<=p.x1&&y>=p.y0&&y<=p.y1&&W.inPoly(p.poly,x,y)&&W.topAt(p,x,y)>h+STEP) return true; return false; };
+    for(let k=0;k<16;k++){ const a=k*PI/8; if(hi(u+Math.cos(a)*WR,v+Math.sin(a)*WR)) return true; } return hi(u,v); }
+  function railHit(u,v,nu,nv,h){ for(const r of W.rails){ const d=Math.hypot(nu-u,nv-v)||1, x=segX(u,v,nu+(nu-u)/d*WR,nv+(nv-v)/d*WR,r); if(x===null) continue; const rh=r.a[2]+(r.b[2]-r.a[2])*x; if(rh>h+STEP&&rh<h+1.8) return r; } return null; }
+  function stepWalk(i){
+    const w=S.walk, cy=i.cy??S.yaw, m=Math.min(1,Math.hypot(i.lx,i.ly)), run=clamp(i.rt||0,0,1), top=m*(1.65+2.75*run), c=Math.cos(cy), s=Math.sin(cy), k=m>.01?top/Math.hypot(i.lx,i.ly):0;
+    const tu=(c*i.ly+s*i.lx)*k, tv=(s*i.ly-c*i.lx)*k, du=tu-S.vu, dv=tv-S.vv, d=Math.hypot(du,dv), a=Math.min(d,(w.fall?3:m>.05?13:10)*DT); if(d>1e-6){ S.vu+=du/d*a; S.vv+=dv/d*a; }
+    if(m>.12){ const e=wrap(Math.atan2(tv,tu)-S.yaw); S.yaw=wrap(S.yaw+clamp(e*11*DT,-9*DT,9*DT)); }
+    let sp=Math.hypot(S.vu,S.vv); if(sp>.02){ const feetH=S.h+(w.fall?-.1:0), ok=(u,v)=>!blocked(u,v,feetH)&&!railHit(S.u,S.v,u,v,S.h), stuck=blocked(S.u,S.v,feetH), nu=clamp(S.u+S.vu*DT,-49.4,45), nv=clamp(S.v+S.vv*DT,-75,45);
+      if(ok(nu,nv)||stuck){ S.u=nu;S.v=nv; } else { let best=null; for(const q of[.35,-.35,.7,-.7,1.05,-1.05,1.4,-1.4]){ const C=Math.cos(q),N=Math.sin(q),x=(S.vu*C-S.vv*N)*C,y=(S.vu*N+S.vv*C)*C; if(ok(S.u+x*DT,S.v+y*DT)){ best=[x,y]; break; } } if(best){ S.u+=best[0]*DT; S.v+=best[1]*DT; sp=Math.hypot(...best); } else { S.vu*=1-Math.min(1,DT*30); S.vv*=1-Math.min(1,DT*30); sp=0; } } }
+    const g=W.ground(S.u,S.v,gq); S.soft=gq.soft;
+    if(!w.fall){ if(i.a&&!S.prevA){ w.fall=true; w.jump=true; w.air=0; S.vh=3.35; ev('step',{}); } else if(g<S.h-.45){ w.fall=true; w.jump=false; w.air=0; S.vh=0; } else S.h+=(g-S.h)*Math.min(1,DT*16); }
+    if(w.fall){ w.air+=DT; S.vh-=9.81*DT; S.h+=S.vh*DT; if(S.h<=g&&S.vh<=0){ const v=-S.vh; S.h=g; S.vh=0; w.fall=false; w.land=v; w.lt=0; S.landT=0; ev('land',{v:v*.7,clean:true,foot:true}); if(v>5){ S.vu*=.4; S.vv*=.4; } } }
+    w.lt=(w.lt??9)+DT; S.prevA=!!i.a; S.s=sp;
+    // rytm kroków: długość kroku rośnie z prędkością
+    if(!w.fall&&sp>.12){ const p0=w.ph; w.ph+=sp/(.84+.46*sp)*DT; if(Math.floor(p0*2)!==Math.floor(w.ph*2)) ev('step',{v:sp}); }
+  }
+
   function step(i,h){ DT=h||1/240;
     S.time+=DT; S.landT+=DT; S.slide=Math.max(0,S.slide-DT); S.impact*=1-DT*5; if(S.rv){ const k=clamp(S.rv.T/S.rv.D,0,1); S.visYaw=-S.rv.d*S.rv.A*(1-k*k*(3-2*k)); } else S.visYaw*=1-DT*8;
     const F=feet(i); { const a=F.f,b=F.b; const k=.5; fv=Math.max(fv*(1-DT*12),Math.hypot(a.x-pf.x,a.y-pf.y)/DT*.25); bv=Math.max(bv*(1-DT*12),Math.hypot(b.x-pb.x,b.y-pb.y)/DT*.25); pf={x:a.x,y:a.y}; pb={x:b.x,y:b.y}; }
@@ -496,12 +522,13 @@ const Phys = ((W) => {
     else if(S.mode==='air') stepAir(i,F);
     else if(S.mode==='grind') stepGrind(i,F);
     else if(S.mode==='wall') stepWall(i,F);
+    else if(S.mode==='walk') stepWalk(i);
     else { S.bailT+=DT; const any=i.a||i.y; if((S.bailT>.7&&any&&!S.prevAny)||S.bailT>3.2){ const st=Object.assign({},S.safe,{stance:cfg.goofy?-1:1}); reset(st); ev('respawn',{}); } }
-    S.prevRB=!!(i.right||(i.l3&&i.r3)); S.prevSp=!!(i.left||i.y); S.prevAny=i.a||i.y;
+    S.prevRB=!!(i.right||(i.l3&&i.r3)); S.prevSp=!!i.left; S.prevAny=i.a||i.y;
     if(S.mode!=='bail'&&(!isFinite(S.u+S.v+S.h+S.yaw)||Math.abs(S.u)>75||Math.abs(S.v)>90)){ reset(W.spawn); ev('respawn',{}); }
   }
   function drain(){ const e=events; events=[]; return e; }
   reset(W.spawn);
-  return {S,cfg,DEF,DT,step,reset,drain,wrap,foldPi,clamp,bail,trickName};
+  return {S,cfg,DEF,DT,step,walkOn,walkOff,reset,drain,wrap,foldPi,clamp,bail,trickName};
 })(typeof module!=='undefined'?require('./world.js'):World);
 if (typeof module!=='undefined') module.exports=Phys;

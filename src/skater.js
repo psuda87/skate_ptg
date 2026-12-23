@@ -83,7 +83,7 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
     else { for(const e of World.edges){ const t=(S.u-e.a[0])*e.d[0]+(S.v-e.a[1])*e.d[1]; if(t<-.4||t>e.len+.4)continue; const d=Math.abs((S.v-e.a[1])*e.d[0]-(S.u-e.a[0])*e.d[1]); if(d>.42)continue; const h=e.a[2]+e.sl*Phys.clamp(t,0,e.len); if(S.h<h-.2||S.h>h+.3)continue; const k=need(e,board.q,board.pos); if(k<.2&&k>n)n=k; } n=Math.max(0,n); }
     const o=an.go||0; an.go=snap?n:o+(n-o)*(1-Math.exp(-dt*(n>o?55:gr?26:12))); board.pos.y+=an.go; }
 
-  function pose(S,i,dt){
+  function ridePose(S,i,dt){
     snap=dt>=1; const cl=Phys.clamp, psi=S.yaw+S.visYaw, air=S.mode==='air', gnd=S.mode==='ground', gr=S.mode==='grind', wall=S.mode==='wall', st=S.stance, T=S.time;
     F.set(Math.cos(psi),0,-Math.sin(psi)); R.set(Math.sin(psi),0,Math.cos(psi)); Fa.copy(R).multiplyScalar(st); leftFront.v=st>0;
     if(!(dt>0))dt=1e-4;
@@ -204,6 +204,45 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
     if(bMesh)bMesh.wheels.forEach(w=>w.rotation.z-=S.s*dt/.0265*(S.mode==='bail'?0:1));
   }
   const _d1=V(),_d2=V();
+
+  // ── chód i bieg: krok liczony z fazy w fizyce, deska niesiona pod prawą ręką ──
+  const wk={}, D=V(), RT=V(), bm=new THREE.Matrix4(), bx=V(), by=V(), bz=V();
+  const ease=(k,t,r,dt,sn)=>wk[k]=sn||wk[k]===undefined?t:wk[k]+(t-wk[k])*(1-Math.exp(-dt*r));
+  function walkPose(S,i,dt){
+    const sn=dt>=1, cl=Phys.clamp, w=S.walk, lf=S.stance>0, sF=lf?-1:1, T=S.time, air=w.fall; leftFront.v=lf; if(!(dt>0))dt=1e-4;
+    D.set(Math.cos(S.yaw),0,-Math.sin(S.yaw)); RT.set(Math.sin(S.yaw),0,Math.cos(S.yaw));
+    const sp=ease('sp',Math.hypot(S.vu,S.vv)*(S.s>.05||air?1:0),12,dt,sn), mv=cl(sp/.7,0,1), run=sm(2.1,3.7,sp), len=.42+.23*sp, beta=.61-.24*run, A=beta*len*mv, up=ease('air',air?1:0,air?20:14,dt,sn), dip=(w.land||0)>1?.16*cl(w.land/6,.2,1)*sm(0,.07,w.lt)*(1-sm(.10,.42,w.lt)):0;
+    const lean=ease('ln',.045+.02*sp+.07*run,7,dt,sn), bob=mv*(.016+.028*run)*Math.cos(w.ph*Math.PI*4+(run>.5?.9:.3));
+    const hy=ease('hy',S.h,16,dt,sn||air), hips=joints[J.hips].set(S.u,hy+.925-.03*mv-.05*run+bob-dip-.02*up,-S.v).addScaledVector(RT,Math.sin(w.ph*Math.PI*2)*.018*mv*(1-run)+(1-mv)*.012*Math.sin(T*.7));
+    // stopy: podpór, odbicie z palców, przeniesienie
+    const foot=[0,1].map(k=>{ const p=((w.ph+(k?.5:0))%1+1)%1, side=k?-sF:sF; let x,y=0,h=0; if(p<beta){ const q=p/beta; x=A*(1-2*q); h=sm(.62,1,q)*mv; } else { const t=(p-beta)/(1-beta); x=-A*Math.cos(Math.PI*t); y=(.075+.17*run)*Math.sin(Math.PI*Math.pow(t,.8))*mv; h=(1-sm(.05,.55,t))*mv; }
+      x+=(1-mv)*(k?-.05:.06)+lean*.3; const o=ft[k].set(S.u,0,-S.v).addScaledVector(D,x).addScaledVector(RT,side*(.085+.02*(1-mv)));
+      let g=World.ground(o.x,-o.z); if(Math.abs(g-S.h)>.45)g=S.h; g=ease('g'+k,g,p<beta?30:14,dt,sn||air); const ya=g+ANK+y+h*(.055+.04*run), yb=hy+ANK+(k?.10:.24)*(w.jump?1:.5); o.y=ya+(yb-ya)*up; if(up>.02)o.addScaledVector(D,(k?-.16:.14)*up); return {x,h:h*(1-up)+.45*up}; });
+    // tułów i barki obracają się przeciwnie do nóg
+    upv.set(0,1,0).addScaledVector(D,lean+dip*1.6).normalize(); const tw=mv*(.13+.10*run)*Math.cos(w.ph*Math.PI*2)*(lf?1:-1); face.copy(D).multiplyScalar(Math.cos(tw)).addScaledVector(RT,Math.sin(tw)); face.addScaledVector(upv,-face.dot(upv)).normalize(); ax.crossVectors(face,upv).normalize().multiplyScalar(sF);
+    const neck=joints[J.neck].copy(hips).addScaledVector(upv,NK);
+    joints[J.shF].copy(neck).addScaledVector(ax,SHW).addScaledVector(upv,-SHD).addScaledVector(face,SHZ); joints[J.shB].copy(neck).addScaledVector(ax,-SHW).addScaledVector(upv,-SHD).addScaledVector(face,SHZ);
+    const L0=Math.max(.2,len), pl=_d2.copy(face).multiplyScalar(-1).addScaledVector(UP,-.35);
+    const arm=(sh,ha,el,sg,f,a,e)=>{ const L=Math.sqrt(AU*AU+AF*AF+2*AU*AF*Math.cos(e)); joints[ha].copy(joints[sh]).addScaledVector(UP,-L*Math.cos(a)*Math.cos(f)).addScaledVector(ax,sg*L*Math.sin(a)).addScaledVector(face,L*Math.sin(f)); ik(joints[sh],joints[ha],AU,AF,_d1.copy(pl).addScaledVector(ax,sg*.25),joints[el]); };
+    const free=lf?0:1, sw=k=>cl(-foot[k].x/L0*(1.0+.7*run),-1,1)*mv; // ręka wolna macha, prawa trzyma deskę
+    const F0=[J.shF,J.haF,J.elF,1],B0=[J.shB,J.haB,J.elB,-1], fr=free===0?F0:B0, bo=free===0?B0:F0;
+    arm(...fr,.06+sw(free)*.62+.55*up,.12+.05*run+.5*up,.28+1.15*run+.3*up); arm(...bo,.04+sw(1-free)*.16,.20,.62);
+    // deska: blat pionowo przy biodrze, nos w przód i lekko w górę
+    const hd=joints[bo[1]]; bx.copy(D).multiplyScalar(.97).addScaledVector(UP,.20+.05*Math.sin(w.ph*Math.PI*4)*mv).normalize(); by.copy(RT).multiplyScalar(-1).addScaledVector(UP,.10); by.addScaledVector(bx,-by.dot(bx)).normalize(); bz.crossVectors(bx,by); board.q.setFromRotationMatrix(bm.makeBasis(bx,by,bz)); board.pos.copy(hd).addScaledVector(UP,.075).addScaledVector(D,.03).addScaledVector(RT,.035); board.tilt=0;
+    // głowa: przed siebie, na postoju rozgląda się
+    tmp.copy(D).addScaledVector(UP,-.10).addScaledVector(RT,(1-mv)*.35*Math.sin(T*.45)).normalize(); look3.lerp(tmp,sn?1:1-Math.exp(-dt*7)).normalize(); joints[J.head].copy(neck).addScaledVector(tmp.copy(upv).addScaledVector(UP,.8).normalize(),.172).addScaledVector(face,.022);
+    // nogi
+    joints[J.hiF].copy(hips).addScaledVector(RT,sF*HW).addScaledVector(D,foot[0].x*.10); joints[J.hiB].copy(hips).addScaledVector(RT,-sF*HW).addScaledVector(D,foot[1].x*.10);
+    for(const k of[0,1]){ const an2=k?J.anB:J.anF, hp=joints[k?J.hiB:J.hiF], side=k?-sF:sF; joints[an2].copy(ft[k]); const a=foot[k].h*.62, c=Math.cos(a), q=Math.sin(a); tmp.copy(D).addScaledVector(RT,side*.13).normalize(); footUp[k].set(0,1,0); _c.copy(tmp).multiplyScalar(c).addScaledVector(UP,-q); footUp[k].multiplyScalar(c).addScaledVector(tmp,q); toe[k]=foot[k].h; ik(hp,joints[an2],LT,LS,hov.copy(D).addScaledVector(RT,side*.10),joints[k?J.knB:J.knF]); joints[k?J.toB:J.toF].copy(joints[an2]).addScaledVector(_c,.15); }
+  }
+  // Przejście między jazdą a chodem: przez chwilę ciało płynie z poprzedniego ułożenia do nowego.
+  const mj=joints.map(()=>V()), mb={pos:V(),q:new THREE.Quaternion(),lf:true}; let mix=0, was=null; const PAIR=[[3,6],[4,7],[5,8],[9,13],[10,14],[11,15],[12,16]];
+  function pose(S,i,dt){ const w=S.mode==='walk';
+    if(was!==w){ if(was!==null&&dt<1){ const o=_m0.set(S.u,S.h,-S.v); joints.forEach((j,k)=>mj[k].copy(j).sub(o)); mb.pos.copy(board.pos).sub(o); mb.q.copy(board.q); mb.lf=leftFront.v; mix=1; } was=w; if(w)walkPose(S,i,1); else if(dt<1)ridePose(S,i,1); }
+    if(dt>=1)mix=0; w?walkPose(S,i,dt):ridePose(S,i,dt); if(mix<=0)return; mix-=dt/.34; if(mix<=0)return;
+    if(mb.lf!==leftFront.v){ for(const [a,b] of PAIR){ _m1.copy(mj[a]);mj[a].copy(mj[b]);mj[b].copy(_m1); } mb.lf=leftFront.v; }
+    const k=mix*mix*(3-2*mix); _m0.set(S.u,S.h,-S.v); joints.forEach((j,n)=>j.lerp(_m1.copy(mj[n]).add(_m0),k)); board.pos.lerp(_m1.copy(mb.pos).add(_m0),k); board.q.slerp(mb.q,k); }
+  const _m0=V(),_m1=V();
 
   // ── ragdoll ──
   const links=[]; const link=(a,b,s=1)=>links.push([a,b,0,s]);

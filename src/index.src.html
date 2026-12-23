@@ -29,6 +29,7 @@ h1{font-weight:900;font-size:clamp(56px,10vw,132px);line-height:.86;margin:0;col
 #pads small{font-size:16px;text-shadow:0 1px 8px #000}#spd{font-weight:700;font-size:20px;text-shadow:0 1px 8px #000}
 #lesson{position:fixed;left:clamp(16px,3vw,40px);top:clamp(16px,4vh,40px);background:#191a1ce0;padding:12px 18px;max-width:24em}
 #lt{font-weight:900;font-size:26px;line-height:1.1}
+#tip{position:fixed;left:50%;bottom:clamp(16px,5vh,44px);transform:translateX(-50%);background:#191a1ce0;padding:9px 18px;font-weight:700;text-align:center;max-width:90vw}.replay #tip,body.paused #tip{display:none}
 #snd{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);background:var(--bone);color:var(--coal);border:0;padding:12px 20px;font:inherit;font-weight:700;font-size:19px;max-width:90vw;z-index:9}
 #bail,#lost{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:var(--red);padding:12px 22px;text-align:center;width:max-content;max-width:90vw}
 #bail b{display:block;font-size:30px;font-weight:900;line-height:1.1}
@@ -116,6 +117,7 @@ SOFTWARE.
       <div>Revert <b data-t="dwa razy szybko {LT} albo {RT}">dwa razy szybko LT albo RT</b></div>
       <div>Stopa z deski w locie <b data-t="{REV}">krzyżak w prawo</b></div>
       <div>Hippie jump, wskok na deskę <b data-t="{SP}">krzyżak w lewo</b></div>
+      <div>Zejście z deski, chodzenie <b data-t="{Y}">Y</b></div>
       <div>Wszystkie triki, ustawienia <b>w menu</b></div>
       <div>Punkt: ustaw, wróć <b data-t="krzyżak w dół, w górę">krzyżak w dół, w górę</b></div>
       <div>Powtórka <b data-t="{View}">View</b></div>
@@ -130,6 +132,7 @@ SOFTWARE.
   <div id="hud"><div id="trick"></div><div id="line"></div></div>
   <div id="pads"><div id="spd"></div><div class="row"><div><div class="st" id="pl"><i id="dl"></i></div><small id="nl"></small></div><div><div class="st" id="pr"><i id="dr"></i></div><small id="nr"></small></div></div></div>
   <div id="bail" hidden><b id="bw"></b><span data-t="Naciśnij {A}, żeby wstać">Naciśnij A, żeby wstać</span></div>
+  <div id="tip" hidden></div>
   <button id="snd" type="button" hidden>Dotknij ekranu albo kliknij, żeby włączyć dźwięk</button>
   <div id="lost" hidden>Pad się rozłączył. Podłącz go ponownie.</div>
   <div id="menu" hidden><section><h2 id="mh">Menu</h2><ul id="items"></ul><pre id="note" hidden></pre><p data-t="Krzyżak lub lewa gałka: wybór i zmiana. {A}: zatwierdź. {B}: wróć.">Krzyżak lub lewa gałka: wybór i zmiana. A: zatwierdź. B: wróć.</p></section></div>
