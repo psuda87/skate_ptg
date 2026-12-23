@@ -44,6 +44,9 @@ Jeśli zadanie wymaga zmiany w pliku drugiej strony (na przykład nowego zdarzen
 - Obie w dół po skosie, w przeciwne boki: bluntslide. Obie w górę po skosie: noseblunt.
 - Frontside: przeszkoda jest po stronie palców stóp. Backside: po stronie pięt.
 - Po czystym ollie (gałka w dół, druga prosto w górę) ruch gałki w bok nigdy nie robi flipa. Pilnuje tego funkcja `straight`.
+- O rodzaju decyduje skos gałki w stopniach (0 = prosto, 90 = w bok): do `cfg.grindA` prosto, dalej po skosie, od `cfg.slideA` bokiem. Flip zaczyna się od `cfg.flipA`, shove-it od `cfg.shoveA`. Właściciel ustawia progi suwakami w menu „Czułość gałek”, więc nie wpisuj ich na sztywno. Sprawdza to `node test/skos.js`, a menu `node test/czulosc.js`.
+- Szybkość ruchu gałki (`speedOf`, `flickRate`) zmienia szybkość flipa. Flip i obrót deski naraz idą równo i kończą się razem.
+- Ruch 360 flipa jest wzorowany na klipie ze strony Session w Steam: kąt nosa to tablica `TRE` w `src/skater.js`.
 - Gałki rozpoznaje `stickShape`, a stronę obrotu deski `slideSide`, obie w `src/physics.js`.
 
 ## Chodzenie i skateshop
@@ -62,6 +65,7 @@ Jeśli zadanie wymaga zmiany w pliku drugiej strony (na przykład nowego zdarzen
 
 ## Znane braki
 - Dźwięki są do poprawy (opinia właściciela z 2026-12-23).
+- Łapanie flipa jak w Session jest na później, a duży panel suwaków fizyki czeka na decyzję właściciela.
 - Shove-ity, slajdy, graby i manuale nie były porównane z nagraniami z Session.
 - Wysokości murków i liczba stopni są oszacowane ze zdjęć.
 - Płynność na telefonie nie była mierzona.
