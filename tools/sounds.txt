@@ -1,0 +1,42 @@
+Nagrania z Freesound, wszystkie na licencji CC0 1.0. Pocięte próbki: github.com/Serious-Sam97/yutopia (sfx/skate), tło: github.com/RezAIT00/rezsfx (packs/field).
+https://freesound.org/s/348329/ | Skate.wav | BlackNeon1234 | roll-concrete-b
+https://freesound.org/s/196702/ | Skateboard Drive And Wooden Ramp.wav | tjandrasounds | roll-wood-b, land-wood-b2
+https://freesound.org/s/346380/ | Skateboarding Indoors | neotronable | roll-wood-c
+https://freesound.org/s/478165/ | BPS-SKATEBOARDING RIDING-City Street-Pushing-Fast-Long Strides-1.wav | bspiller5 | roll-asphalt-b
+https://freesound.org/s/398883/ | skateboard_ride.wav | PHetish | roll-asphalt-c
+https://freesound.org/s/655371/ | skateboard grinding on metal rail.wav | 21100495 | grind-metal-a, grind-jump-metal-a1, grind-jump-metal-a2, grind-jump-metal-a3, grind-land-metal-a1
+https://freesound.org/s/348326/ | Skateboard_Grinds.wav | BlackNeon1234 | grind-metal-b
+https://freesound.org/s/262085/ | Skateboard Metal Grinding.wav | rokenjocu | grind-metal-c
+https://freesound.org/s/845524/ | Skateboarding Rail Slide | C-V | grind-metal-d, grind-land-metal-b1
+https://freesound.org/s/478166/ | BPS-SKATEBOARDING GRINDS-Concrete Halfpipe-Truck Grinds.wav | bspiller5 | grind-concrete-a, grind-concrete-b, grind-jump-concrete-a1, grind-land-concrete-a1, grind-land-concrete-a2
+https://freesound.org/s/515229/ | skateboard ollie | nolimitkid | jump-concrete-a, land-concrete-a
+https://freesound.org/s/105076/ | Skateboard_Ollie_Pop_Shove-It.wav | mbezzola | jump-concrete-b
+https://freesound.org/s/515230/ | skateboard kickflip | nolimitkid | jump-concrete-d
+https://freesound.org/s/348321/ | Ollie.wav | BlackNeon1234 | jump-asphalt-a1, land-asphalt-a1
+https://freesound.org/s/540777/ | Skateboard ride ollie then stop lift board.wav | visionear | jump-asphalt-c, land-asphalt-c
+https://freesound.org/s/568406/ | Skateboard Ollie Interior 1 (1) | Sheyvan | jump-wood-a
+https://freesound.org/s/630645/ | skateboard1.wav | Rbrtbiehl | jump-wood-b, land-wood-c
+https://freesound.org/s/105073/ | Skateboard_Heel_Flip.wav | mbezzola | land-concrete-c
+https://freesound.org/s/766416/ | Skateboard Trick | DariusOW | land-asphalt-b
+https://freesound.org/s/630642/ | skateboard4.wav | Rbrtbiehl | land-wood-d1
+https://freesound.org/s/243766/ | Skateboard hitting metal rail.wav | Bruno_Garcez | bonk-metal-a1, grind-land-metal-c
+https://freesound.org/s/464120/ | Hitting wood against floor | takeabeat | bonk-wood-a1
+https://freesound.org/s/464122/ | Knocking on wood | takeabeat | bonk-wood-b1, bonk-wood-b2, bonk-wood-b3
+https://freesound.org/s/348317/ | Drive over Border.wav | BlackNeon1234 | bonk-concrete-a1, bonk-concrete-a2, bonk-asphalt-a1
+https://freesound.org/s/153285/ | Longboard hitting the ground | gerardcatala | bonk-concrete-b, bail-c
+https://freesound.org/s/717547/ | SPRTSkate_Drop-skateboard-ground-concrete_01 | nico-audio | bonk-concrete-c
+https://freesound.org/s/655372/ | skateboard grinding on concreate slab.wav | 21100495 | slide-concrete-a, slide-jump-concrete-b1
+https://freesound.org/s/478164/ | BPS-SKATEBOARDING GRINDS-Slides-Concrete Ledge-Multiple Lands-1.wav | bspiller5 | slide-concrete-c, slide-jump-concrete-a1, slide-land-concrete-b1
+https://freesound.org/s/105081/ | Skateboard_Skate_schlittert.wav | mbezzola | slide-concrete-d
+https://freesound.org/s/581378/ | Powerslide | jarrondesnudo | cess-concrete-a1, cess-concrete-a2, cess-concrete-a3
+https://freesound.org/s/581379/ | powerslide (2). | jarrondesnudo | cess-concrete-b1, cess-concrete-b2
+https://freesound.org/s/581380/ | powerslide 3 | jarrondesnudo | cess-concrete-c1, cess-concrete-c2
+https://freesound.org/s/765875/ | Skating | MattyCauldron | push-a1, push-a2, push-a3
+https://freesound.org/s/669937/ | Skateboard crash.ogg | FOSSarts | bail-a
+https://freesound.org/s/669936/ | skateboard pennyboard crashing.ogg | FOSSarts | bail-b
+https://freesound.org/s/692069/ | Skateboard wheel spinning - Long, Free | Wastefield | spin-a
+https://freesound.org/s/515228/ | skateboard wheels spinning | nolimitkid | spin-b
+https://freesound.org/s/464118/ | Dropping | takeabeat | boom-c1
+https://freesound.org/s/740121/ | skateboard drop 1 | FOSSarts | on-b
+https://freesound.org/s/154858/ | traffic ambience.wav | pawsound | traffic-154858
+https://freesound.org/s/154835/ | Bird song City Park.wav | pawsound | bird-song-city-park-154835

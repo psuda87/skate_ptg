@@ -1,0 +1,13 @@
+const {chromium}=require('./env.js');
+(async()=>{ const b=await chromium.launch({executablePath:require('./env.js').CHROME,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']});
+ const c=await b.newContext({viewport:{width:800,height:360},isMobile:true,hasTouch:true}); const p=await c.newPage(); p.on('pageerror',e=>console.log('ERR',e.message));
+ await p.route(/three\.min\.js/,r=>r.fulfill({path:`${require("./env.js").ROOT}/lib/three.min.js`,contentType:'text/javascript'}));
+ await p.addInitScript(()=>{ window.__noLoop=true; window.gp={id:'DualSense Wireless Controller',index:0,connected:true,mapping:'standard',axes:[0.01,-.02,.01,.02],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}; navigator.getGamepads=()=>[gp]; window.set=(ax,bt={})=>{gp.axes=ax;gp.buttons.forEach((x,i)=>{x.value=bt[i]||0;x.pressed=x.value>.5;});}; window.run=n=>{for(let i=0;i<n;i++)__game.tick(1/60,true);}; window.st=()=>{const S=__game.S;return {play:document.body.classList.contains('play'),mode:S.mode,yaw:+S.yaw.toFixed(2),s:+S.s.toFixed(2),st:S.stance,trick:document.getElementById('trick').textContent}}; });
+ await p.goto(`${require("./env.js").PAGE}/dist/web/index.html`,{waitUntil:'domcontentloaded'}); await p.waitForFunction('window.__game');
+ const go=(n,ax,bt,f)=>p.evaluate(([ax,bt,f])=>{set(ax,bt);run(f);return st();},[ax,bt,f]).then(r=>console.log(n.padEnd(30),JSON.stringify(r)));
+ const shot=async n=>{await p.evaluate(()=>__game.tick(1e-4));await p.screenshot({path:`${require("./env.js").ROOT}/out/ok_${n}.jpg`,type:'jpeg'});}; const Z=[0,0,0,0];
+ await go('ekran startowy',Z,{},30); await shot('p1'); await go('R2 (przycisk 5)',Z,{7:1},20); await go('puszczone',Z,{},10);
+ await go('gałka w prawo na postoju',[1,0,0,0],{},30); await go('gałka w lewo na postoju',[-1,0,0,0],{},30); await go('krzyżyk 2 s',Z,{0:1},120); await go('R2 w prawo',Z,{7:1},40); await go('L2 w lewo',Z,{6:1},40);
+ await go('tylna w dół',[0,0,0,1],{},18); await go('przednia w lewo',[-1,0,0,1],{},5); await go('lądowanie',Z,{},50); await shot('p2');
+ await p.tap('#tm'); await p.evaluate(()=>run(2)); await shot('p3'); await p.tap('#tm'); await p.tap('#tr'); await p.evaluate(()=>run(20)); await shot('p4');
+ await b.close(); })();

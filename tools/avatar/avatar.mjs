@@ -1,0 +1,26 @@
+// Zamienia postać Microsoft Rocketbox (FBX, licencja MIT) na siatkę gry z 21 kośćmi.
+// Użycie: node avatar.mjs wyjście.json plik.fbx nazwa [plik.fbx nazwa ...]
+import fs from 'fs'; import * as THREE from 'three';
+globalThis.window=globalThis; globalThis.document={createElementNS:()=>({addEventListener(){},removeEventListener(){},style:{}})}; console.warn=()=>{};
+const {FBXLoader}=await import('three/examples/jsm/loaders/FBXLoader.js');
+const NAMES=['pelvis','mid','chest','neck','head','uaL','uaR','faL','faR','hdL','hdR','thL','thR','shL','shR','ftL','ftR','clL','clR','toL','toR'];
+const I=n=>NAMES.indexOf(n);
+function map(b){ b=b.replace('Bip01_',''); const s=b[0]==='R'?'R':'L', k=b.slice(2); if(b==='Pelvis'||b==='Bip01')return[['pelvis',1]]; if(b==='Spine')return[['mid',1]]; if(b==='Spine1')return[['mid',.5],['chest',.5]]; if(b==='Spine2')return[['chest',1]]; if(b==='Neck')return[['neck',1]];
+  if(/^[LR]_/.test(b)){ if(k==='Clavicle')return[['cl'+s,1]]; if(k==='UpperArm')return[['ua'+s,1]]; if(k==='Forearm')return[['fa'+s,1]]; if(k==='Hand'||/^Finger/.test(k))return[['hd'+s,1]]; if(k==='Thigh')return[['th'+s,1]]; if(k==='Calf')return[['sh'+s,1]]; if(k==='Foot')return[['ft'+s,1]]; if(k==='Toe0')return[['to'+s,1]]; } return[['head',1]]; }
+const out={names:NAMES,av:[]};
+const [,,dst,...L]=process.argv;
+for(let q=0;q<L.length;q+=2){
+  const b=fs.readFileSync(L[q]), o=new FBXLoader().parse(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),''); o.updateMatrixWorld(true); let m; o.traverse(x=>{if(x.isSkinnedMesh)m=x;});
+  const g=m.geometry, bones=m.skeleton.bones, B={}, bw=m.skeleton.boneInverses.map(x=>x.clone().invert()); bones.forEach((x,i)=>B[x.name]=new THREE.Vector3().setFromMatrixPosition(bw[i])); const idx=n=>bones.findIndex(x=>x.name===n);
+  const P=new THREE.Vector3().fromBufferAttribute, bm=m.bindMatrix, nm=new THREE.Matrix3().getNormalMatrix(bm), pa=g.attributes.position, na=g.attributes.normal, ua=g.attributes.uv, si=g.attributes.skinIndex, sw=g.attributes.skinWeight;
+  // palce lekko zgięte, jak w luźnej dłoni
+  const pose=bones.map(()=>new THREE.Matrix4()); for(const s of['L','R'])for(const f of[0,1,2,3,4]){ const a=B[`Bip01_${s}_Finger${f}`],c=B[`Bip01_${s}_Finger${f}1`],d=B[`Bip01_${s}_Finger${f}2`]; const across=B[`Bip01_${s}_Finger4`].clone().sub(B[`Bip01_${s}_Finger1`]).normalize(); let ax=c.clone().sub(a).cross(d.clone().sub(c)); if(f){ const sg=Math.sign(ax.dot(across))||1; ax=across.clone().multiplyScalar(sg); const dr=d.clone().sub(a).normalize(); ax.addScaledVector(dr,-ax.dot(dr)); } ax.normalize();
+      const an=f===0?[.05,.15,.2]:[.16+f*.05,.30+f*.05,.25]; let M=new THREE.Matrix4(); [a,c,d].forEach((j,k)=>{ const R=new THREE.Matrix4().makeTranslation(j.x,j.y,j.z).multiply(new THREE.Matrix4().makeRotationAxis(ax,an[k])).multiply(new THREE.Matrix4().makeTranslation(-j.x,-j.y,-j.z)); M=M.clone().multiply(R); const n=`Bip01_${s}_Finger${f}${k||''}`; pose[idx(n)]=M; }); }
+  const parts={}, mats=[].concat(m.material).map(x=>/head/.test(x.name)?'head':/opac/.test(x.name)?'opac':'body'); const v=new THREE.Vector3(),n=new THREE.Vector3(),t=new THREE.Vector3();
+  for(const gr of g.groups){ const k=mats[gr.materialIndex], d=parts[k]||(parts[k]={p:[],n:[],u:[],s:[],w:[],ix:[],m:new Map()});
+    for(let i=gr.start;i<gr.start+gr.count;i++){ v.fromBufferAttribute(pa,i).applyMatrix4(bm); n.fromBufferAttribute(na,i).applyMatrix3(nm).normalize(); const W=new Float64Array(NAMES.length), pv=new THREE.Vector3(); let tot=0; const nn=new THREE.Vector3(); for(let a=0;a<4;a++){ const w=sw.getComponent(i,a); if(!w)continue; const bi=si.getComponent(i,a); tot+=w; pv.addScaledVector(t.copy(v).applyMatrix4(pose[bi]),w); nn.addScaledVector(t.copy(n).transformDirection(pose[bi]),w); for(const [x,c] of map(bones[bi].name))W[I(x)]+=w*c; } pv.multiplyScalar(.01/tot); nn.normalize();
+      const u=ua.getX(i),y=ua.getY(i), key=[pv.x,pv.y,pv.z].map(x=>x.toFixed(4)).join()+u.toFixed(4)+y.toFixed(4)+nn.toArray().map(x=>x.toFixed(1)).join(); let q=d.m.get(key); if(q===undefined){ q=d.p.length/3; d.m.set(key,q); d.p.push(pv.x,pv.y,pv.z); d.n.push(nn.x,nn.y,nn.z); d.u.push(u,y); const o=[...W].map((x,i)=>[x/tot,i]).sort((a,b)=>b[0]-a[0]).slice(0,4); const S=o.reduce((a,b)=>a+b[0],0); d.s.push(...o.map(x=>x[1])); d.w.push(...o.map(x=>x[0]/S)); } d.ix.push(q); } }
+  const J=x=>B['Bip01_'+x].clone().multiplyScalar(.01).toArray().map(x=>+x.toFixed(4)); const hip=J('L_Thigh');
+  const bo={pelvis:[0,hip[1],0],mid:J('Spine'),chest:J('Spine2'),neck:J('Neck'),head:J('Head')}; for(const s of['L','R'])Object.assign(bo,{['cl'+s]:J(s+'_Clavicle'),['ua'+s]:J(s+'_UpperArm'),['fa'+s]:J(s+'_Forearm'),['hd'+s]:J(s+'_Hand'),['tip'+s]:J(s+'_Finger2'),['th'+s]:J(s+'_Thigh'),['sh'+s]:J(s+'_Calf'),['ft'+s]:J(s+'_Foot'),['to'+s]:J(s+'_Toe0')}); const eye=J('LEye');
+  const A={id:L[q+1],bones:bo,eye,parts:{}}; for(const k in parts){ const d=parts[k]; A.parts[k]={n:d.p.length/3,f:d.ix.length,p:d.p,nr:d.n,u:d.u,s:d.s,w:d.w,ix:d.ix}; } out.av.push(A); let mn=9,mx=0;for(const k in parts)for(let i=1;i<parts[k].p.length;i+=3){mn=Math.min(mn,parts[k].p[i]);mx=Math.max(mx,parts[k].p[i]);} console.log(A.id,Object.entries(A.parts).map(([k,d])=>k+' '+d.n+'v '+d.f/3+'t').join(', '),'wys',mn.toFixed(3),mx.toFixed(3),JSON.stringify(bo)); }
+fs.writeFileSync(dst,JSON.stringify(out));

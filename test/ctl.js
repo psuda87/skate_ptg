@@ -1,0 +1,14 @@
+const {chromium}=require('./env.js');
+(async()=>{ const b=await chromium.launch({executablePath:require('./env.js').CHROME,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']});
+ const p=await b.newPage({viewport:{width:1100,height:620}}); p.on('pageerror',e=>console.log('ERR',e.message));
+ await p.addInitScript(()=>{ window.__noLoop=true; window.mk=(id,m,na)=>({id,index:0,connected:true,mapping:m,axes:Array(na).fill(0),buttons:Array.from({length:17},()=>({pressed:false,value:0}))}); window.gp=mk('Xbox','standard',4); navigator.getGamepads=()=>[gp]; window.set=(ax,bt={})=>{gp.axes=ax;gp.buttons.forEach((x,i)=>{x.value=bt[i]||0;x.pressed=x.value>.5;});}; window.run=n=>{for(let i=0;i<n;i++)__game.tick(1/60,true);}; });
+ await p.goto(`${require("./env.js").PAGE}/dist/ptg-skate.html`,{waitUntil:'domcontentloaded'}); await p.waitForFunction('window.__game');
+ const shot=async n=>{await p.evaluate(()=>__game.tick(1e-4));await p.screenshot({path:`${require("./env.js").ROOT}/out/${n}.jpg`,type:'jpeg',quality:80});};
+ await p.evaluate(()=>{set([1,0,0,0],{7:1});run(3);}); await shot('k_intro');
+ await p.evaluate(()=>{set([0,0,0,0]);run(2);set([0,0,0,0],{0:1});run(1);set([0,0,0,0]);run(5);});
+ const turn=async(n,ax,bt)=>{ const r=await p.evaluate(([ax,bt])=>{ const G=__game,S=G.S; set([0,0,0,0]); G.Phys.reset({u:-25,v:-7.8,yaw:0,stance:1}); S.s=4; run(30); const cam=G.cam.clone(); cam.updateMatrixWorld(); const x0=new THREE.Vector3(S.u,S.h,-S.v).project(cam).x; S.s=4; set(ax,bt); run(45); const x1=new THREE.Vector3(S.u,S.h,-S.v).project(cam).x; return (x1-x0).toFixed(2)+' stance '+S.stance; },[ax,bt]); console.log(n,'ruch na ekranie',r); await shot('k_'+n); };
+ await turn('LS_prawo',[1,0,0,0],{}); await turn('LS_lewo',[-1,0,0,0],{}); await turn('RT',[0,0,0,0],{7:1}); await turn('LT',[0,0,0,0],{6:1}); await turn('RB',[0,0,0,0],{5:1});
+ await p.evaluate(()=>{ const G=__game; set([0,0,0,0]); G.Phys.reset({u:-25,v:-7.8,yaw:0,stance:1}); G.S.s=4; run(10); set([0,0,0,1]); run(18); set([0,-1,0,1],{5:1}); run(6); set([0,0,0,0],{5:1}); run(14); }); await shot('k_grab');
+ await p.evaluate(()=>{ set([0,0,0,0],{9:1});run(1);set([0,0,0,0]);run(1); }); await shot('k_menu');
+ await p.evaluate(()=>{ gp=mk('Generic USB Joystick','',6); run(30); }); await shot('k_wiz');
+ await b.close(); })();

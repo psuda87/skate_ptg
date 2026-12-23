@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PTG Skate</title>
+<meta name="claude:search" content="Gra deskorolkowa 3D w przeglądarce, sterowana wyłącznie padem: każda gałka to jedna stopa, jak w symulatorach skate. Jazda po placu przy Pomniku Trudu Górniczego w Katowicach: ponad 100 trików z książką ruchów gałek, grindy, graby, wallride, wybór postaci, deski i ustawienia (regular lub goofy), powtórka. Skateboarding simulator, gamepad only.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:dark;--red:#d8321f;--bone:#f3eee2;--coal:#191a1c}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#9fb6cc;color:var(--bone);font:500 18px/1.4 "Sofia Sans Condensed","Arial Narrow",Arial,sans-serif;overflow:hidden;height:100vh}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#intro{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(16px,4vw,52px);overflow:auto;gap:24px}
+h1{font-weight:900;font-size:clamp(56px,10vw,132px);line-height:.86;margin:0;color:var(--bone);text-shadow:0 3px 26px #0006}
+#intro p{margin:12px 0 0;max-width:30em;font-size:21px;text-shadow:0 1px 10px #000b}
+#padmsg{color:var(--bone);text-align:left;display:inline-block;background:var(--red);padding:12px 18px;font-weight:700;font-size:22px;max-width:36em}
+.haspad #padmsg{color:var(--bone);text-align:left;background:var(--bone);color:var(--coal)}
+#help{background:var(--coal);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:6px 32px;padding:18px 22px;max-width:1240px}
+#help div{display:flex;gap:12px;justify-content:space-between;align-items:baseline;border-bottom:1px solid #fff2;padding:5px 0}
+#help b{font-weight:700;text-align:right}
+.play #intro{display:none}
+.game{display:none}.play .game{display:block}
+#hud{position:fixed;left:clamp(16px,3vw,40px);bottom:clamp(16px,4vh,40px);opacity:0;transition:opacity .25s;text-shadow:0 2px 14px #000a;max-width:60vw}
+#hud.show{opacity:1}#trick{font-weight:900;font-size:clamp(34px,5vw,62px);line-height:1}#line{font-size:20px}
+#pads{position:fixed;right:clamp(16px,3vw,40px);bottom:clamp(16px,4vh,40px);text-align:center}
+#pads .row{display:flex;gap:18px}.st{width:66px;height:66px;border-radius:50%;background:#191a1c99;border:2px solid #f3eee266;display:grid;place-items:center}
+.st i{width:20px;height:20px;border-radius:50%;background:var(--bone)}.st.load{border-color:var(--red);background:#d8321f88}
+#pads small{font-size:16px;text-shadow:0 1px 8px #000}#spd{font-weight:700;font-size:20px;text-shadow:0 1px 8px #000}
+#lesson{position:fixed;left:clamp(16px,3vw,40px);top:clamp(16px,4vh,40px);background:#191a1ce0;padding:12px 18px;max-width:24em}
+#lt{font-weight:900;font-size:26px;line-height:1.1}
+#snd{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);background:var(--bone);color:var(--coal);border:0;padding:12px 20px;font:inherit;font-weight:700;font-size:19px;max-width:90vw;z-index:9}
+#bail,#lost{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:var(--red);padding:12px 22px;text-align:center;width:max-content;max-width:90vw}
+#bail b{display:block;font-size:30px;font-weight:900;line-height:1.1}
+#menu{position:fixed;inset:0;background:#101113cc;display:grid;place-items:center;padding:16px}
+#menu section{width:min(620px,100%);max-height:94vh;overflow:auto;background:var(--coal);padding:22px}
+#menu h2{font-weight:900;font-size:40px;line-height:1;margin:0 0 12px}
+#items{list-style:none;margin:0;padding:0}#items li{display:flex;justify-content:space-between;gap:16px;padding:7px 12px;font-size:20px;cursor:pointer}
+#items li.on{background:var(--bone);color:var(--coal)}#menu p{margin:12px 0 0;font-size:17px;opacity:.85}
+#rep{display:none!important}.replay #rep{display:block!important}.replay #pads,.replay #lesson,.replay #hud,.replay #bail{display:none!important}
+#rep{position:fixed;left:0;right:0;bottom:0;padding:16px clamp(16px,3vw,40px) 22px;background:linear-gradient(#0000,#000c)}
+#rep b{font-weight:900;font-size:30px}#rep div{height:5px;background:#fff4;margin-top:8px}#rbar{display:block;height:100%;width:0;background:var(--red)}
+button{font-family:inherit;font-size:18px;font-weight:700;line-height:1.2;min-height:44px;padding:8px 16px;border:0;background:var(--bone);color:var(--coal);cursor:pointer}button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#wgo{display:none;margin-left:8px;vertical-align:top;min-height:49px}.haspad #wgo{display:inline-block}#live{background:var(--coal);padding:8px 22px;max-width:1240px;font-variant-numeric:tabular-nums;border-bottom:1px solid #fff2}
+#wiz{position:fixed;inset:0;z-index:5;background:#101113d9;display:grid;place-items:center;padding:16px}#wiz section{width:min(720px,100%);background:var(--coal);padding:28px}#wiz h2{font-weight:900;font-size:clamp(32px,5vw,48px);line-height:1.05;margin:4px 0 8px}#wiz p{margin:0 0 18px}#wstop{background:#0000;color:var(--bone);box-shadow:inset 0 0 0 2px #fff6}
+@media(max-height:480px){#stance em{display:none}h1{font-size:44px}#intro{gap:10px;padding:12px 16px}#intro p{font-size:17px;margin-top:4px}#padmsg{font-size:19px}.st{width:50px;height:50px}#lesson{padding:7px 12px;font-size:16px}#lt{font-size:20px}}
+#touch{position:fixed;right:clamp(12px,3vw,40px);top:clamp(10px,3vh,40px);display:none;z-index:4}#touch button{background:#191a1cc0;color:var(--bone)}@media(pointer:coarse){#touch{display:block}}#items i{font-style:normal;display:inline-block;min-width:34px;text-align:center}
+body.paused #lesson,body.paused #hud,body.paused #pads{visibility:hidden}#menu.side{background:none;place-items:center start;padding-left:clamp(16px,4vw,60px)}#menu.side section{width:min(430px,46vw)}@media(max-width:900px){#menu.side #items li{font-size:17px;padding:5px 8px;gap:6px}}
+#book{position:fixed;inset:0;background:#141517f7;display:grid;grid-template-columns:minmax(250px,380px) 1fr;gap:clamp(16px,4vw,56px);padding:clamp(12px,3vw,40px);z-index:3}
+#blist{overflow:auto;min-height:0}#blist h3{margin:16px 0 4px;font-weight:900;font-size:22px;color:var(--bone)}#blist h3:first-child{margin-top:0}
+#blist button{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:36px;padding:5px 10px;text-align:left;background:none;color:var(--bone);font-weight:500}#blist button.on{background:var(--bone);color:var(--coal);font-weight:700}#blist i{font-style:normal;opacity:.75;font-size:16px}
+#bdet{align-self:center;max-width:560px}#bdet h2{font-weight:900;font-size:clamp(34px,5vw,60px);line-height:1;margin:0 0 8px}#bdet p{font-size:21px;margin:0 0 16px}#bdet canvas{width:min(420px,100%);display:block;margin-bottom:16px}#bdet small{display:block;margin-top:14px;font-size:17px;opacity:.85}
+@media(max-height:480px){#bdet h2{font-size:28px}#bdet p{font-size:17px;margin-bottom:8px}#bdet canvas{width:min(250px,100%);margin-bottom:8px}#bdet small{margin-top:8px}}
+#stance{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}#stance span{font-weight:900;font-size:26px;margin-right:6px;text-shadow:0 1px 10px #000b}#stance em{font-style:normal;margin-left:6px;text-shadow:0 1px 10px #000b}#stance button{background:#191a1cc0;color:var(--bone);min-height:49px}#stance button small{font-weight:500;font-size:16px;margin-left:4px}#stance button[aria-pressed=true]{background:var(--red)}
+.nohud #pads{display:none}#menu pre{white-space:pre-wrap;font:inherit;font-size:16px;margin:12px 0 0}
+</style>
+</head>
+<body>
+<!--
+Składniki użyte w grze i ich licencje
+MIT:
+  three.js, Copyright (c) 2010-2023 three.js authors
+  EZ-Tree, Copyright (c) 2024 Daniel Greenheck
+  Microsoft Rocketbox Avatar Library (postacie, przerobione), Copyright (c) 2020 Microsoft
+  Trick Lab (model deskorolki i wzory ustawienia ciała, przerobione), Copyright (c) 2026 Vibin LLC
+Grafiki desek: Etam Boards, użyte prywatnie.
+CC0: N8AO; tekstury ambientCG, Poly Haven, cgbookcase; nagrania dźwięków z Freesound (lista autorów w menu gry)
+Obrys placu: (c) autorzy OpenStreetMap, ODbL. Ortofotomapa i wysokości: Geoportal, GUGiK.
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<canvas id="c"></canvas>
+<main id="intro">
+  <div><h1>PTG Skate</h1><p>Plac przy Pomniku Trudu Górniczego w Katowicach. Lewa gałka to lewa stopa, prawa gałka to prawa stopa. <small>Wersja 13</small></p></div>
+  <div>
+    <div id="stance" role="group" aria-label="Wybór stance"><span>Stance</span><button id="sreg" type="button">Regular <small>lewa noga z przodu</small></button><button id="sgoo" type="button">Goofy <small>prawa noga z przodu</small></button><em>Krzyżak w lewo lub w prawo zmienia</em></div>
+    <button id="padmsg" type="button" role="status">Podłącz pada i naciśnij na nim dowolny przycisk.</button>
+    <button id="wgo" type="button">Coś działa na odwrót? Ustaw pada</button>
+    <div id="live" hidden></div>
+    <div id="help">
+      <div>Odpychanie <b data-t="{A}">A</b></div>
+      <div>Skręt, obrót w powietrzu <b data-t="{LT} w lewo, {RT} w prawo">LT w lewo, RT w prawo</b></div>
+      <div>Skręt gałką <b data-t="lewa w bok">lewa w bok</b></div>
+      <div>Hamowanie <b data-t="{B}">B</b></div>
+      <div>Powerslide <b data-t="obie gałki do środka albo na zewnątrz">obie gałki do środka albo na zewnątrz</b></div>
+      <div>Ollie <b data-t="tylna w dół, przednia w górę">tylna w dół, przednia w górę</b></div>
+      <div>Kickflip (regular) <b data-t="tylna w dół, przednia w lewo">tylna w dół, przednia w lewo</b></div>
+      <div>Heelflip (regular) <b data-t="tylna w dół, przednia w prawo">tylna w dół, przednia w prawo</b></div>
+      <div>Shove-it <b data-t="tylna w dół i łukiem w bok, do góry 360">tylna w dół i łukiem w bok, do góry 360</b></div>
+      <div>Nollie <b data-t="przednia w górę, tylna w dół">przednia w górę, tylna w dół</b></div>
+      <div>Manual, nose manual <b data-t="tylna lekko w dół, przednia lekko w górę">tylna lekko w dół, przednia lekko w górę</b></div>
+      <div>Boardslide, lipslide <b data-t="obie gałki na zewnątrz albo do środka">obie gałki na zewnątrz albo do środka</b></div>
+      <div>50-50 <b data-t="przednia w górę, tylna w dół">przednia w górę, tylna w dół</b></div>
+      <div>5-0 <b data-t="sama tylna w dół">sama tylna w dół</b></div>
+      <div>Nosegrind <b data-t="sama przednia w górę">sama przednia w górę</b></div>
+      <div>Noseslide, tailslide <b data-t="sama przednia albo sama tylna w stronę murka">sama przednia albo sama tylna w stronę murka</b></div>
+      <div>Graby <b data-t="{LB} lewa ręka, {RB} prawa ręka">LB lewa ręka, RB prawa ręka</b></div>
+      <div>Revert <b data-t="dwa razy szybko {LT} albo {RT}">dwa razy szybko LT albo RT</b></div>
+      <div>Stopa z deski w locie <b data-t="{REV}">krzyżak w prawo</b></div>
+      <div>Hippie jump, wskok na deskę <b data-t="{SP}">krzyżak w lewo</b></div>
+      <div>Wszystkie triki, ustawienia <b>w menu</b></div>
+      <div>Punkt: ustaw, wróć <b data-t="krzyżak w dół, w górę">krzyżak w dół, w górę</b></div>
+      <div>Powtórka <b data-t="{View}">View</b></div>
+      <div>Menu i ustawienia <b data-t="{Start}">Start</b></div>
+    </div>
+  </div>
+</main>
+<div id="wiz" hidden><section><small id="wn"></small><h2 id="wt" role="status"></h2><p>Potem puść i poczekaj na następny krok.</p><button id="wskip" type="button">Mój pad tego nie ma, pomiń</button> <button id="wstop" type="button">Przerwij</button></section></div>
+<div class="game">
+  <div id="touch"><button id="tr" type="button">Powtórka</button> <button id="tm" type="button">Menu</button></div>
+  <div id="lesson" hidden><div id="lt"></div><div id="ld"></div></div>
+  <div id="hud"><div id="trick"></div><div id="line"></div></div>
+  <div id="pads"><div id="spd"></div><div class="row"><div><div class="st" id="pl"><i id="dl"></i></div><small id="nl"></small></div><div><div class="st" id="pr"><i id="dr"></i></div><small id="nr"></small></div></div></div>
+  <div id="bail" hidden><b id="bw"></b><span data-t="Naciśnij {A}, żeby wstać">Naciśnij A, żeby wstać</span></div>
+  <button id="snd" type="button" hidden>Dotknij ekranu albo kliknij, żeby włączyć dźwięk</button>
+  <div id="lost" hidden>Pad się rozłączył. Podłącz go ponownie.</div>
+  <div id="menu" hidden><section><h2 id="mh">Menu</h2><ul id="items"></ul><pre id="note" hidden></pre><p data-t="Krzyżak lub lewa gałka: wybór i zmiana. {A}: zatwierdź. {B}: wróć.">Krzyżak lub lewa gałka: wybór i zmiana. A: zatwierdź. B: wróć.</p></section></div>
+  <div id="book" hidden><div id="blist"></div><div id="bdet"><h2 id="bn"></h2><p id="bt"></p><canvas id="bc" width="840" height="400"></canvas><button id="bgo" type="button">Ćwicz ten trik</button> <button id="bx" type="button">Wróć</button><small id="bs"></small></div></div>
+  <div id="rep"><b>Powtórka</b> &nbsp; <span data-t="{LT} wolniej, {RT} szybciej, {LB} cofa, prawa gałka obraca, lewa przybliża, {B} wychodzi"></span><div><i id="rbar"></i></div></div>
+</div>
+<!--SCRIPTS-->
+</body>
+</html>
