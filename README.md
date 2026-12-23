@@ -31,7 +31,8 @@ Na Windows: `py build.py`. Powstaje jeden plik `dist/ptg-skate.html` (ok. 17 MB)
 | `src/audio.js` | Dźwięki. |
 | `src/main.js` | Pętla gry, menu, ustawienia, kamera, powtórki. |
 | `src/index.src.html` | Strona, style i teksty licencji. |
-| `src/body.js`, `src/board.js` | Dane siatek postaci i deski. Tworzą je skrypty z `tools/`, nie edytuj ręcznie. |
+| `src/body.js`, `src/board.js` | Dane siatek postaci oraz trucków i kółek. Tworzą je skrypty z `tools/`, nie edytuj ręcznie. |
+| `src/deck.js` | Kształt blatu deski, liczony z wymiarów prawdziwego blatu 8,5 cala. |
 | `assets/` | Gotowe tekstury, grafiki desek i dźwięki. |
 | `lib/` | Three.js 0.160.1 i dodatki do grafiki. |
 | `test/` | Testy fizyki i testy w przeglądarce. |

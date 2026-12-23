@@ -330,7 +330,7 @@ const Phys = ((W) => {
           if(vn>.4) ev('bump',{v:vn});
           const tu=mu+n[0]*vn,tv=mv+n[1]*vn,ts=Math.hypot(tu,tv);
           if(ts>.75*sp&&ts>.5){ const y=Math.atan2(tv,tu); S.visYaw=clamp(S.visYaw+wrap(S.yaw-y),-1.2,1.2); S.yaw=y; S.s=ts*.94; S.lat=0; S.u+=n[0]*.004; S.v+=n[1]*.004; } else { S.s=0; S.lat=0; S.u+=n[0]*.012; S.v+=n[1]*.012; }
-          S.h=Math.max(W.ground(S.u,S.v),h0-.02); return; } }
+          S.h=Math.max(W.ground(S.u,S.v),h0-.02); if(++sideN%3===0&&!S.snap) sideClear(fwd()); return; } }
     }
     const nu=S.u+du*c, nv=S.v+dv*c, h1=W.ground(nu,nv,gq), rise=h1-h0; S.soft=gq.soft;
     S.u=nu;S.v=nv;
@@ -340,6 +340,7 @@ const Phys = ((W) => {
       if(ns-S.slope>.15) S.impact=Math.max(S.impact,clamp(S.s*(ns-S.slope)/9,0,.6));
       S.slope=ns; S.cross=clamp(slopeAt(nu,nv,-f[1],f[0]),-1,1); }
     S.h=h1; S.vu=mu;S.vv=mv;
+    if(++sideN%3===0&&!S.snap) sideClear(f);
     // manual
     const z=-back.y, zn=front.y, zone=q=>q>.16&&q<.80; const wantM=!S.load&&S.hippie<0&&S.push<0&&!S.braking&&(zone(z)&&Math.abs(front.y)<.3?1:zone(zn)&&Math.abs(back.y)<.3?-1:0);
     if(wantM){ S.zoneT+=DT; if(!S.man&&S.zoneT>.13&&S.s>.4) S.man={d:wantM,T:0,p:0,named:false}; } else S.zoneT=0;
@@ -352,6 +353,16 @@ const Phys = ((W) => {
   }
   function leaveGround(vu,vv,vh){ S.offG=false; S.so=null; S.vu=vu;S.vv=vv;S.vh=vh; S.mode='air'; S.airT=0; S.popT=9; S.spin=0; S.spinAcc=0; S.caught=true; S.tweakArmed=true; S.nollie=false; S.man=null; S.push=-1; S.air0=S.h; S.by=0; S.ep=0; S.late=null; S.grabT=S.oneT=0; S.grabFree=true; S.hippie=-1;
     S.flip={roll:0,rollT:0,yaw:0,yawT:0,pit:0,pitT:0,open:false}; S.trick={flips:0,shuv:0,body:0,nollie:false,sw:S.stance!==(cfg.goofy?-1:1),popped:false}; S.lateK=0; S.lateN=false; S.wp=0; S.load=null; }
+  // Miejsce na deskę i nogi: przy murku, stopniu lub ścianie deska odsuwa się, zanim blat, but albo kolano wejdzie w przeszkodę.
+  // Promienie idą od środka deski do jej obrysu [wzdłuż, w bok]. Wysoka przeszkoda sięga bioder i barków, więc potrzebuje więcej miejsca z boku. W rozpędzie, przed wybiciem, wysoka ściana nie odpycha, bo wtedy zaczyna się wallride.
+  const RAYS=[[0,.21],[0,-.21],[.2,.21],[.2,-.21],[-.2,.21],[-.2,-.21],[.38,.1],[.38,-.1],[-.38,.1],[-.38,-.1],[.42,0],[-.42,0]], BODY=.36, cq={}; let sideN=0;
+  function sideClear(f){
+    let pu=0,pv=0,qu=0,qv=0; const slow=S.s<.7;
+    for(const [a,b] of RAYS){ const side=Math.abs(b)>.15; const R0=Math.hypot(a,b), x=(f[0]*a-f[1]*b)/R0, y=(f[1]*a+f[0]*b)/R0, end=side?R0*BODY/.21:R0; let p=S.h, d0=0;
+      for(let d=.05;d0<end;d=Math.min(end,d+.05)){ const h=W.ground(S.u+x*d,S.v+y*d,cq), up=h-p; if(up>.10+(d-d0)*.6-.03){ if(S.load&&S.s>2&&h-S.h>.45) break; const R=h-S.h>.45?end:R0, dep=R-d0; if(dep>.004){ let n=cq.p&&!cq.p.fn&&W.nearestEdgeNormal(cq.p,S.u+x*d,S.v+y*d); if(!n||n[0]*x+n[1]*y>-.05) n=[-x,-y]; if(!side&&!slow&&Math.abs(n[0]*f[0]+n[1]*f[1])>.75) break; const k=dep*-(n[0]*x+n[1]*y); pu=n[0]*k>0?Math.max(pu,n[0]*k):pu; qu=n[0]*k<0?Math.min(qu,n[0]*k):qu; pv=n[1]*k>0?Math.max(pv,n[1]*k):pv; qv=n[1]*k<0?Math.min(qv,n[1]*k):qv; } break; } p=h; d0=d; if(d>=end) break; } }
+    const du=pu+qu, dv=pv+qv, m=Math.hypot(du,dv); if(m<.004){ S.rub=Math.max(0,(S.rub||0)-3*DT); return; } const k=Math.min(1,3*DT*(.7+8*m)/m), u=S.u+du*k, v=S.v+dv*k, h=W.ground(u,v); if(Math.abs(h-S.h)<.03+m*k*1.5){ S.u=u; S.v=v; S.h=h; }
+    // jazda skosem w murek: deska nie sunie bokiem wzdłuż ściany, tylko skręca równolegle do niej
+    const vn=-(f[0]*du+f[1]*dv)/m; if(S.load||S.s<.3||vn<.03) S.rub=0; else if((S.rub=(S.rub||0)+3*DT)>.1){ const t=Math.atan2(f[1]+dv/m*vn,f[0]+du/m*vn), q=wrap(t-S.yaw)*Math.min(1,3*DT*16); S.yaw=wrap(S.yaw+q); S.s*=1-.25*Math.abs(q); } }
   function segX(ax,ay,bx,by,r){ const cx=r.a[0],cy=r.a[1],dx=r.b[0]-cx,dy=r.b[1]-cy,ex=bx-ax,ey=by-ay,den=ex*dy-ey*dx; if(Math.abs(den)<1e-9) return null; const t=((cx-ax)*dy-(cy-ay)*dx)/den,q=((cx-ax)*ey-(cy-ay)*ex)/den; return t>=0&&t<=1&&q>=0&&q<=1?q:null; }
 
   // przygotowanie (gałka w dół) i wybicie (druga gałka)

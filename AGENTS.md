@@ -55,6 +55,11 @@ Jeśli zadanie wymaga zmiany w pliku drugiej strony (na przykład nowego zdarzen
 - Sklep nazywa się KORPOW. Logo to `assets/korpow.webp` (maska ze strony sklepu). Karta z linkiem: `card` i `openK` w `src/main.js`. Przeglądarka nie uznaje przycisku pada za kliknięcie, dlatego link trzeba kliknąć albo dotknąć.
 - Kroki wysyłają zdarzenie `step`, które `src/main.js` zamienia na dźwięk `push`. Osobny dźwięk kroków jest do zrobienia po stronie dźwięków.
 
+## Deska i miejsce przy murkach
+- Kształt blatu (obrys, podgięcia, wklęśnięcie) jest liczony w `src/deck.js` z wymiarów prawdziwego blatu 8,5 cala. Stopy, kolizje z rurkami i deski w sklepie biorą kształt stamtąd. `src/board.js` to same trucki i kółka.
+- Podczas jazdy `sideClear` w `src/physics.js` odsuwa deskę od murka, zanim noga lub blat w niego wejdzie. Cały plac sprawdza `node test/przenikanie.js` (przeglądarka).
+- Ruch nóg przy odpychaniu sprawdza `node test/push.js`. Z nazwą pliku zapisuje klatki do obejrzenia.
+
 ## Znane braki
 - Dźwięki są do poprawy (opinia właściciela z 2026-12-23).
 - Shove-ity, slajdy, graby i manuale nie były porównane z nagraniami z Session.
