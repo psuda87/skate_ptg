@@ -27,7 +27,10 @@ const Phys = ((W) => {
     const L={x:i.lx,y:i.ly},R={x:i.rx,y:i.ry};
     return S.stance>0||cfg.fb?{f:L,b:R}:{f:R,b:L};
   }
-  function slopeAt(u,v,du,dv){ const e=.05; return (W.ground(u+du*e,v+dv*e)-W.ground(u-du*e,v-dv*e))/(2*e); }
+  // Nachylenie z obu stron punktu. Uskok (krawędź murka, stopień) to nie zbocze: wtedy liczy się tylko strona, na której stoi deska.
+  function slopeAt(u,v,du,dv){ const e=.05, h=W.ground(u,v), b=(h-W.ground(u-du*e,v-dv*e))/e, a=(W.ground(u+du*e,v+dv*e)-h)/e, A=Math.abs(a)>1.8, B=Math.abs(b)>1.8; return A&&B?0:A?b:B?a:(a+b)/2; }
+  // Czyste ollie: gałka strzelająca poszła prosto w górę, a druga nie była w boku. Późniejsze wychylenie w bok jest już tylko slajdem, nigdy flipem.
+  const straight=(fl,sc)=>Math.abs(fl.y)>.7&&Math.abs(fl.x)<.55*Math.abs(fl.y)&&Math.abs(sc.x)<.35&&!S.scoopSide;
 
   // ── nazwy ──
   // t: flips (+ kick / - heel), shuv (półobroty, + frontside), body (stopnie, + frontside), sp: ruch specjalny, late: spóźniony trick
@@ -82,11 +85,12 @@ const Phys = ((W) => {
   }
   function stepSnap(i,front,back,now){
     const Q=S.snap, nol=Q.e<0, keep=(o,q,k)=>{ if(Math.hypot(q.x*k,q.y)>Math.hypot(o.x*k,o.y)){ o.x=q.x;o.y=q.y; } }; Q.T+=DT;
-    const wish=Q.plain&&slideWish(front,back); if(!wish){ keep(Q.f,front,nol?1.6:1.15); keep(Q.b,back,nol?1.15:1.6); } const sc=nol?front:back; if(!wish&&Math.abs(sc.x)>.5) S.scoopSide=Math.sign(sc.x);
+    if(!Q.kind&&S.load!=='alt'&&S.load!=='nalt'&&straight(nol?back:front,nol?front:back)) Q.ol=true;
+    const wish=Q.ol||Q.plain&&slideWish(front,back); if(!wish){ keep(Q.f,front,nol?1.6:1.15); keep(Q.b,back,nol?1.15:1.6); } const sc=nol?front:back; if(!wish&&Math.abs(sc.x)>.5) S.scoopSide=Math.sign(sc.x);
     Q.flick=Math.max(Q.flick,nol?bv:fv); S.crouch*=1-Math.min(1,DT*30); const k=Math.min(1,Q.T/SNAP); S.bp=Q.e*TAILA*k*k;
-    if(now||k>=1){ S.snap=null; const big=!wish&&Math.hypot(sc.x,sc.y)>.55; pop(i,Q.f,nol||!big?Q.b:back,Q.flick,Q.kind,Q.plain); if(S.mode==='air'){ S.bp=Q.e*TAILA*Math.max(.4,k); } }
+    if(now||k>=1){ S.snap=null; const big=!wish&&Math.hypot(sc.x,sc.y)>.55; pop(i,Q.f,nol||!big?Q.b:back,Q.flick,Q.kind,Q.plain,Q.ol); if(S.mode==='air'){ S.bp=Q.e*TAILA*Math.max(.4,k); } }
   }
-  function pop(i,front,back,flick,kind,plain){
+  function pop(i,front,back,flick,kind,plain,ollie){
     const f=fwd(), ld=S.load, alt=ld==='alt'||ld==='nalt', nol=ld==='nollie'||ld==='nalt', fl=nol?back:front, sc=nol?front:back, sw=S.stance!==(cfg.goofy?-1:1);
     const depth=clamp(S.loadT/.16,.55,1);
     const hold=(S.mode==='ground')&&(i.lb||i.rb); if(!kind&&hold) kind=(S.stance>0?i.rb:i.lb)?'Boneless':'Fastplant';
@@ -98,9 +102,9 @@ const Phys = ((W) => {
     else { vu=f[0]*S.s-Math.sin(S.yaw)*S.lat; vv=f[1]*S.s+Math.cos(S.yaw)*S.lat; vh=S.s*S.slope+vPop; }
     S.offG=S.mode==='grind'; S.vu=vu;S.vv=vv;S.vh=vh; S.mode='air'; S.airT=0; S.popT=0; S.nollie=nol; S.caught=true; S.tweakArmed=false; S.spinAcc=0; S.air0=S.h;
     S.spinK=1+.6*clamp((S.wind-.15)/.12,0,1); S.spin=(i.lt-i.rt)*(S.spinK>1.05?7.2:3.1)*cfg.spin; S.wp=(nol?-1:1)*23; S.load=null; S.man=null; S.push=-1; S.visYaw=0;
-    S.g=null; S.snap=null; S.trick={flips:0,shuv:0,body:0,nollie:nol,sw,popped:true}; S.ep=0; S.late=null; S.grabT=0; S.oneT=0; S.plant=null; S.stall=null; S.wall=null; S.grabFree=!(i.lb||i.rb);
+    S.g=null; S.snap=null; S.trick={flips:0,shuv:0,body:0,nollie:nol,sw,popped:true}; S.ep=0; S.lateK=0; S.lateN=false; S.late=null; S.grabT=0; S.oneT=0; S.plant=null; S.stall=null; S.wall=null; S.grabFree=!(i.lb||i.rb);
     if(kind&&kind!=='Pressure'&&kind!=='Impossible'){ S.trick.plant=kind; S.plant={k:kind,T:0,u:S.u,v:S.v,h:S.h}; if(kind!=='No Comply') S.trick.nollie=false; }
-    S.flip={roll:0,rollT:0,yaw:0,yawT:0,pit:0,pitT:0,flick:0,scoop:0,p:0,open:!kind,plain:!!plain,alt,sp:false};
+    S.flip={roll:0,rollT:0,yaw:0,yawT:0,pit:0,pitT:0,flick:0,scoop:0,p:0,open:!kind&&!ollie,plain:!!plain,alt,sp:false};
     if(kind==='Pressure'){ const d=Math.sign(S.pr)*(nol?-1:1), F=S.flip; F.yawT=d*PI; S.trick.shuv=d*S.stance; const kick=S.trick.shuv<0; F.rollT=(kick?-S.stance:S.stance)*TAU; F.flick=.8; F.sp=true; S.trick.flips=0; S.trick.sp=kick?'Pressure Flip':'Pressure Heelflip'; S.trick.spS=true; S.caught=false; }
     else if(kind==='Impossible'){ const F=S.flip; F.pitT=(nol?-1:1)*TAU; F.sp=true; F.flick=1; F.side=S.scoopSide; S.trick.sp='Impossible'; S.trick.spS=true; S.caught=false; }
     else if(!kind) readFlick(fl,sc); ev('pop',{v:vPop});
@@ -109,7 +113,7 @@ const Phys = ((W) => {
     const F=S.flip; if(!F||!F.open||F.sp) return; const e=S.nollie?-1:1;           // e: kierunek "do nosa" dla stopy strzelającej
     // drugi zestaw (gałka strzelająca pchnięta w przeciwną stronę przed strzałem): flipy przez nos i ogon
     if(F.alt&&Math.abs(fl.y)>.62&&Math.abs(fl.x)<Math.abs(fl.y)*.62&&!F.rollT){ const up=fl.y*e>0; F.pitT=(up?-1:1)*e*PI; F.rollT=S.stance*PI*(up?1:-1); F.flick=1; F.sp=true; F.half=true; S.trick.sp=up?'Dolphin Flip':'Monster Flip'; S.trick.spS=true; S.caught=false; return; }
-    if(F.plain&&!F.rollT&&!F.yawT&&slideWish(fl,sc)){ F.open=false; return; }
+    if(!F.alt&&!F.rollT&&!F.yawT&&(straight(fl,sc)||F.plain&&slideWish(fl,sc))){ F.open=false; return; }
     if(Math.abs(fl.x)>.5 && Math.abs(fl.x)>Math.abs(fl.y)*.62 && !F.rollT){
       const kick=fl.x*S.stance<0; F.rollT=(kick?-S.stance:S.stance)*TAU; F.flick=Math.min(1,Math.hypot(fl.x,fl.y)); S.trick.flips=kick?1:-1; S.caught=false; F.side=Math.sign(fl.x); }
     const m=Math.max(Math.abs(sc.x),!F.alt&&S.scoopSide&&sc.y*e>.6?.5:0);
@@ -117,14 +121,16 @@ const Phys = ((W) => {
       const turns=sc.y*e>.42&&Math.hypot(sc.x,sc.y)>.8&&!F.alt?2:1; if(turns>Math.abs(S.trick.shuv)){ const dir=(Math.abs(sc.x)>.38?Math.sign(sc.x):S.scoopSide)*(S.nollie?-1:1); F.yawT=dir*PI*turns; S.trick.shuv=dir*S.stance*turns; S.caught=false; } }
     if(F.alt&&F.rollT&&F.yawT&&!F.dbl){ const k=S.trick.flips,h=S.trick.shuv; if(k*h<0){ F.dbl=true; F.rollT*=2; S.trick.flips*=2; } }
   }
-  // spóźniony trick: deska już złapana, jedna gałka strzela w bok, druga puszczona
+  // spóźniony trick: obie gałki puszczone, potem jedna szybko strzela w bok i wraca. Gałka przytrzymana w boku to zamiar slajdu, nie flip.
   function lateFlick(front,back){
-    if(!S.tweakArmed||S.late||S.near||S.popT<.18&&S.popT<9||!S.trick||S.grabbing||timeLeft()<.27) return;
-    const mf=Math.hypot(front.x,front.y),mb=Math.hypot(back.x,back.y), fr=Math.abs(front.x)>.85&&mb<.25, bk=Math.abs(back.x)>.85&&mf<.25;
-    if(!fr&&!bk){ S.lateT=0; return; } S.lateT=(S.lateT||0)+DT; if(S.lateT<.05) return;
-    const F=S.flip={roll:0,rollT:0,yaw:0,yawT:0,pit:0,pitT:0,flick:1,open:false,sp:true,fast:1.75}; S.by=foldPi(S.by); F.by0=0; S.caught=false; S.lateT=0;
-    if(fr){ const kick=front.x*S.stance<0; F.rollT=(kick?-S.stance:S.stance)*TAU; S.late=S.trick.late=kick?'Late Kickflip':'Late Heelflip'; }
-    else { const d=Math.sign(back.x); F.yawT=d*PI; S.late=S.trick.late='Late '+(d*S.stance>0?'FS':'BS')+' Shove-it'; }
+    const mf=Math.hypot(front.x,front.y),mb=Math.hypot(back.x,back.y); if(mf<.3&&mb<.3&&!S.lateK) S.lateN=true;
+    if(!S.tweakArmed||S.late||S.near||S.popT<.18&&S.popT<9||!S.trick||S.grabbing||!S.lateN){ S.lateK=0; return; }
+    const k=Math.abs(front.x)>.8&&mb<.3?Math.sign(front.x):Math.abs(back.x)>.8&&mf<.3?2*Math.sign(back.x):0;
+    if(k){ if(k!==S.lateK){ S.lateK=k; S.lateT=0; } if((S.lateT+=DT)>.17){ S.lateK=0; S.lateN=false; } return; }
+    if(!S.lateK||mf>.45||mb>.45) return; const K=S.lateK,fr=Math.abs(K)===1; S.lateK=0; S.lateN=false; if(timeLeft()<.25) return;
+    const F=S.flip={roll:0,rollT:0,yaw:0,yawT:0,pit:0,pitT:0,flick:1,open:false,sp:true,fast:1.75}; S.by=foldPi(S.by); S.caught=false;
+    if(fr){ const kick=K*S.stance<0; F.rollT=(kick?-S.stance:S.stance)*TAU; S.late=S.trick.late=kick?'Late Kickflip':'Late Heelflip'; }
+    else { const d=Math.sign(K); F.yawT=d*PI; S.late=S.trick.late='Late '+(d*S.stance>0?'FS':'BS')+' Shove-it'; }
     if(!S.trick.popped) S.trick.popped=true; ev('late',{});
   }
   const GR={F:['Melon','Mute','Nosegrab','Seatbelt'],B:['Stalefish','Indy','Crail','Tailgrab']};
@@ -178,12 +184,14 @@ const Phys = ((W) => {
     if(f1||b1){ R.fam=2; R.one=f1?1:-1; R.sg=f1?-Math.sign(front.x):Math.sign(back.x); }
     return R;
   }
+  // Który koniec deski ma leżeć na krawędzi: noseslide i noseblunt nos, tailslide i bluntslide tył. Bok wynika z tego, po której stronie jest krawędź (+1 z lewej), a nie z kierunku gałki.
+  function slideSide(H,edge){ if(H.fam!==2) return H.sg; if(H.one) return H.one*edge; if(H.up||H.nose) return edge; if(H.dn||H.tail) return -edge; return H.sg; }
   // Rodzaj grindu: kąt deski z ustawienia w locie albo z gałek w bok, docisk nosa i ogona z gałek w górę i w dół.
   function setGrind(front,back,first){
     const g=S.g;
-    let fam=g.fam, a=g.ang; const deg=Math.abs(a)*180/PI, H=stickShape(front,back);
+    let fam=g.fam, a=g.ang; const deg=Math.abs(a)*180/PI, H=stickShape(front,back); if(!first&&H.fam<0&&fam) return;   // puszczone gałki nie zmieniają slajdu
     if(first){ fam=deg<45?0:2; if(fam) a=Math.sign(Math.sin(S.yaw+S.by-g.travel))||1; }                                            // bez gałek decyduje tylko to, jak deska leży
-    if(H.fam>=0&&(first||g.T<.35)){ if(H.fam) { fam=H.fam; a=H.sg; } else if(!g.fam||first&&deg<45) fam=0; }
+    if(H.fam>=0&&(first||g.T<.35)){ if(H.fam) { fam=H.fam; a=slideSide(H,-g.side); } else if(!g.fam||first&&deg<45) fam=0; }
     const nose=H.nose, tail=H.tail, dn=H.dn, up=H.up, one=H.one;
     const sg=Math.sign(a)||1, rel0=a, away=(sg>0?1:-1)!==g.side, rail=g.e.rail; let nm,mu,pit=0,off=0,rel=0;
     if(g.dark){ nm='Darkslide'; mu=.06; rel=sg*PI/2; }
@@ -194,9 +202,8 @@ const Phys = ((W) => {
       else if(tail){ nm=away?'Feeble':'Smith'; pit=-.13; off=-.2; if(g.spun) nm=away?'Hurricane':'Barley Grind'; }
       else { nm=away?'Crooked Grind':'Overcrook'; pit=-.34; off=.2; } }
     else { rel=sg*PI/2; mu=.05;
-      if(dn){ nm='Bluntslide'; off=-.33; pit=.42; } else if(up){ nm='Nosebluntslide'; off=.33; pit=-.42; }
-      else if((tail||one<0)&&rail){ nm='Tailslide'; off=-.3; pit=.1; } else if((nose||one>0)&&rail){ nm='Noseslide'; off=.3; pit=-.1; }
-      else if(one||nose||tail){ nm=away?'Noseslide':'Tailslide'; off=away?.3:-.3; pit=away?-.12:.12; }
+      if(dn){ nm='Bluntslide'; off=-.13; pit=.46; } else if(up){ nm='Nosebluntslide'; off=.13; pit=-.46; }
+      else if(tail||one<0){ nm='Tailslide'; off=-.3; pit=.12; } else if(nose||one>0){ nm='Noseslide'; off=.3; pit=-.12; }
       else { nm=away?'Boardslide':'Lipslide'; if(!rail) pit=away?.3:-.3; } }
     g.fam=fam; if(rel) g.ang=rel; nm=(g.fs?'FS ':'BS ')+nm; Object.assign(g,{mu,rel,pit,off}); g.want=nm;
   }
@@ -297,7 +304,7 @@ const Phys = ((W) => {
     let a=(.10+.010*S.s*S.s+.16*Math.abs(S.steer)*Math.min(3,S.s))*cfg.friction; if(S.soft) a+=5.5; S.braking=false;
     const ps=slideStick(i); if(i.b||ps){ S.braking=true; const side=!!ps||Math.abs(want)>.35, dir=ps||-Math.sign(want); S.push=-1; a+=side?6.2:3.6; S.by+=((side?dir*1.35:0)-S.by)*Math.min(1,DT*12); if(side&&S.s>1){S.slide=.1; S.slideT+=DT; S.slideD=dir; if(S.slideT>.3&&!S.slideN){ S.slideN=true; pushTrick((S.slideD*S.stance>0?'FS':'BS')+' Powerslide'); } } }
     else { if(S.slideT>.12&&Math.abs(S.by)>.9&&S.s>.8&&(i.lt-i.rt)*S.slideD>.35) revert(S.slideD,Math.abs(S.by)); S.by+=(0-S.by)*Math.min(1,DT*12); S.slideT=0; S.slideN=false; }
-    if(S.man&&S.man.sT>.3) a+=.9*Math.min(1,S.man.sT-.3);
+    if(S.man&&S.man.sT>.3) a+=.35*Math.min(1,S.man.sT-.3);
     const c=1/Math.sqrt(1+S.slope*S.slope);
     S.s-=9.81*cfg.gravity*S.slope*c*c*DT; S.s-=Math.sign(S.s)*Math.min(Math.abs(S.s),a*DT);
     S.lat-=S.lat*Math.min(1,DT*9);
@@ -343,7 +350,7 @@ const Phys = ((W) => {
     if(S.snap) stepSnap(i,front,back,false); else if(S.hippie<0) loadPop(i,front,back);
   }
   function leaveGround(vu,vv,vh){ S.offG=false; S.vu=vu;S.vv=vv;S.vh=vh; S.mode='air'; S.airT=0; S.popT=9; S.spin=0; S.spinAcc=0; S.caught=true; S.tweakArmed=true; S.nollie=false; S.man=null; S.push=-1; S.air0=S.h; S.by=0; S.ep=0; S.late=null; S.grabT=S.oneT=0; S.grabFree=true; S.hippie=-1;
-    S.flip={roll:0,rollT:0,yaw:0,yawT:0,pit:0,pitT:0,open:false}; S.trick={flips:0,shuv:0,body:0,nollie:false,sw:S.stance!==(cfg.goofy?-1:1),popped:false}; S.wp=0; S.load=null; }
+    S.flip={roll:0,rollT:0,yaw:0,yawT:0,pit:0,pitT:0,open:false}; S.trick={flips:0,shuv:0,body:0,nollie:false,sw:S.stance!==(cfg.goofy?-1:1),popped:false}; S.lateK=0; S.lateN=false; S.wp=0; S.load=null; }
   function segX(ax,ay,bx,by,r){ const cx=r.a[0],cy=r.a[1],dx=r.b[0]-cx,dy=r.b[1]-cy,ex=bx-ax,ey=by-ay,den=ex*dy-ey*dx; if(Math.abs(den)<1e-9) return null; const t=((cx-ax)*dy-(cy-ay)*dx)/den,q=((cx-ax)*ey-(cy-ay)*ex)/den; return t>=0&&t<=1&&q>=0&&q<=1?q:null; }
 
   // przygotowanie (gałka w dół) i wybicie (druga gałka)
@@ -413,10 +420,10 @@ const Phys = ((W) => {
         S.br=P.roll; S.by=P.yaw; S.ep=P.pit||0;
       } else { // deska złapana: stopy ustawiają nos i skręt deski
         S.br+=(0-S.br)*Math.min(1,DT*16);
-        if(!S.tweakArmed&&!S.offG&&S.popT>.06&&slideWish(front,back)) S.tweakArmed=true;
+        if(!S.tweakArmed&&!S.offG&&S.popT>.06&&stickShape(front,back).fam===2) S.tweakArmed=true;
         if(!S.tweakArmed&&Math.abs(front.x)<.35&&Math.abs(back.x)<.35&&S.popT>.1) S.tweakArmed=true;
         lateFlick(front,back); const H=stickShape(front,back);
-        const tail0=Math.cos(S.yaw-Math.atan2(S.vv,S.vu))<0?-1:1; let tw=S.tweakArmed&&!S.grabbing&&S.caught&&H.fam>0&&(!H.one||S.near)?H.sg*(H.fam===2?PI/2*tail0:PI/4):0; if(tw&&!S.near&&timeLeft()<.17) tw=0;   // obok przeszkody deska wraca pod nogi przed lądowaniem
+        const tail0=Math.cos(S.yaw-Math.atan2(S.vv,S.vu))<0?-1:1; let tw=S.tweakArmed&&!S.grabbing&&S.caught&&H.fam>0?(S.near?slideSide(H,S.edgeS||1):H.sg)*(H.fam===2?(H.one&&!S.near?.95:PI/2)*tail0:PI/4):0; if(tw&&!S.near&&timeLeft()<.17) tw=0;   // obok przeszkody deska wraca pod nogi przed lądowaniem
         S.by+=(tw-S.by)*Math.min(1,DT*19);
       }
     }
@@ -450,7 +457,9 @@ const Phys = ((W) => {
   function guide(front,back){
     S.near=false; if(S.grindCd>0||S.airT<.05) return; const sp=Math.hypot(S.vu,S.vv); if(sp<1) return; let B=null,bd=.6*cfg.magnet;
     for(const e of W.edges){ const t=(S.u-e.a[0])*e.d[0]+(S.v-e.a[1])*e.d[1]; const lead=Math.sign(S.vu*e.d[0]+S.vv*e.d[1]), ah=sp*.4; if(t<(lead>0?-ah:0)||t>e.len+(lead<0?ah:0)) continue; const du=e.a[0]+e.d[0]*t-S.u,dv=e.a[1]+e.d[1]*t-S.v,d=Math.hypot(du,dv),he=e.a[2]+e.sl*clamp(t,0,e.len); if(d>=bd||S.h<he-.45||S.h>he+.7||Math.abs(S.vu*e.d[0]+S.vv*e.d[1])/sp<.75) continue; bd=d; B={e,du,dv,he}; }
-    if(!B) return; S.near=true; const H=stickShape(front,back); if(H.fam<0||bd<.01||bd>(H.fam===2?.38:.30)*cfg.magnet||S.popT<(H.nose?.3:.14)) return; const n=[B.du/bd,B.dv/bd], v=S.vu*n[0]+S.vv*n[1], w=Math.min(1.5,bd*7); const c=clamp(w-v,-12*DT,12*DT); S.vu+=n[0]*c; S.vv+=n[1]*c;
+    if(!B) return; S.near=true;
+    { const l=-S.vv/sp*B.du+S.vu/sp*B.dv, e=B.e.n?S.vv/sp*B.e.n[0]-S.vu/sp*B.e.n[1]:Math.abs(l)>.03?l:0; if(e) S.edgeS=Math.sign(e); }   // krawędź z lewej +1, z prawej -1
+    const H=stickShape(front,back); if(H.fam<0||bd<.01||bd>(H.fam===2?.38:.30)*cfg.magnet||S.popT<(H.nose?.3:.14)) return; const n=[B.du/bd,B.dv/bd], v=S.vu*n[0]+S.vv*n[1], w=Math.min(1.5,bd*7); const c=clamp(w-v,-12*DT,12*DT); S.vu+=n[0]*c; S.vv+=n[1]*c;
     if(S.vh<0&&S.h<B.he+.04&&S.h>B.he-.16&&bd<.3) S.h+=Math.min(B.he+.02-S.h,1.6*DT);
   }
   function doCatch(){ const F=S.flip; if(F.half){ S.br=0; S.by=0; } S.ep=0; F.pit=F.pitT=0; F.half=false; S.caught=true; const k=Math.round(F.yaw/PI); S.br=wrap(S.br); S.by=foldPi(S.by); F.rollT=F.yawT=F.roll=F.yaw=0; S.tweakArmed=false; ev('catch',{}); }

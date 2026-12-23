@@ -69,10 +69,10 @@ const Tricks=(()=>{
   add(c,'Kickflip Underflip','Kickflip, a gdy deska jest do góry kołami, przednia w prawo.',[L,n(.4,.5,{lx:-1}),n(.55,.72,{lx:1})]);
   add(c,'Heelflip Underflip','Heelflip, a gdy deska jest do góry kołami, przednia w lewo.',[L,n(.4,.5,{lx:1}),n(.55,.72,{lx:-1})]);
   add(c,'Hospital Flip','Kickflip, puść gałki, a gdy deska jest do góry kołami, przednia w dół.',[L,n(.4,.45,{lx:-1}),n(.57,.75,{ly:-1})]);
-  add(c,'Late Kickflip','Ollie, puść gałki, u szczytu sama przednia w lewo.',F({ly:1},[n(.62,.78,{lx:-1})]));
-  add(c,'Late Heelflip','Ollie, puść gałki, u szczytu sama przednia w prawo.',F({ly:1},[n(.62,.78,{lx:1})]));
-  add(c,'Late BS Shove-it','Ollie, puść gałki, u szczytu sama tylna w lewo.',F({ly:1},[n(.62,.78,{rx:-1})]));
-  add(c,'Late FS Shove-it','Ollie, puść gałki, u szczytu sama tylna w prawo.',F({ly:1},[n(.62,.78,{rx:1})]));
+  add(c,'Late Kickflip','Ollie, puść gałki, u szczytu sama przednia szybko w lewo i puścić.',F({ly:1},[n(.62,.72,{lx:-1})]));
+  add(c,'Late Heelflip','Ollie, puść gałki, u szczytu sama przednia szybko w prawo i puścić.',F({ly:1},[n(.62,.72,{lx:1})]));
+  add(c,'Late BS Shove-it','Ollie, puść gałki, u szczytu sama tylna szybko w lewo i puścić.',F({ly:1},[n(.62,.72,{rx:-1})]));
+  add(c,'Late FS Shove-it','Ollie, puść gałki, u szczytu sama tylna szybko w prawo i puścić.',F({ly:1},[n(.62,.72,{rx:1})]));
   // ── casper i primo ──
   c='Casper i primo';
   add(c,'Casper','Kickflip, puść gałki, a gdy deska jest do góry kołami, tylna do połowy w dół.',[L,n(.4,.45,{lx:-1}),n(.57,1.1,{ry:-.6})],{s:2});
