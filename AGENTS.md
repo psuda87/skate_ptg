@@ -2,6 +2,25 @@
 
 Rozmowa z właścicielem projektu odbywa się po polsku.
 
+## Zasady wspólnej pracy
+W tym repozytorium pracują dwa asystenty: Claude i drugi chat. Przeczytaj ten rozdział na początku każdego zadania.
+
+- **main** zawiera tylko działającą wersję. Nikt nie zmienia jej bezpośrednio.
+- **Osobne gałęzie:** jedna na każde zadanie. Gałęzie Claude zaczynają się od `claude/`, gałęzie czata od `chat/`.
+- **Łączenie:** każda zmiana trafia do main przez pull request. Zanim zaczniesz nowe zadanie, pobierz świeże main.
+- **Po połączeniu cudzej zmiany** dołącz main do swojej gałęzi, zanim pójdziesz dalej.
+- **Nie zmieniajcie naraz tych samych plików.** Gałęzie przed tym nie chronią, konflikt wychodzi dopiero przy łączeniu.
+- Przed pull requestem uruchom `python3 build.py` i `npm test`. W opisie napisz, które pliki się zmieniły i co sprawdzono.
+- Nie nadpisuj historii (`push --force`) ani cudzych gałęzi.
+
+### Podział pracy
+| Kto | Co | Pliki |
+| --- | --- | --- |
+| Claude | fizyka, triki, mapa, postać, menu | `src/physics.js`, `src/tricks.js`, `src/world.js`, `src/scene.js`, `src/skater.js`, `src/main.js`, `src/pad.js`, `src/index.src.html`, `src/gfx.js`, testy ruchu |
+| Chat | dźwięki | `src/audio.js`, `assets/snd_*.mp3`, `tools/sounds.py`, `tools/sounds.txt`, `test/sound.js` |
+
+Jeśli zadanie wymaga zmiany w pliku drugiej strony (na przykład nowego zdarzenia dźwiękowego w `physics.js`), opisz ją w pull requeście i poproś właściciela, żeby przekazał ją dalej. Podział zmienia tylko właściciel projektu.
+
 ## Założenia
 - Gra działa tylko w przeglądarce i tylko z padem. Najważniejsza jest fizyka i ruch trików, wzór to Session: Skate Sim.
 - Musi działać na komputerze z Windows i na telefonie z Androidem, z padem PS5.
