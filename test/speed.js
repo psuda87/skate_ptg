@@ -1,4 +1,5 @@
 // Każdy trik przy gałkach przerzucanych natychmiast, w 60 ms i w 110 ms, przy odczycie pada 60 Hz.
+require('./murek.js');
 const P=require('../src/physics.js'),T=require('../src/tricks.js'),S=P.S;
 const AT={flat:[{u:-26,v:-7.8,yaw:0},4],stairs:[{u:-16.5,v:-37.15,yaw:Math.PI/2},5.5],ledge:[{u:-23.35,v:-26,yaw:Math.PI/2},4.5],rail:[{u:-23.15,v:-2.5,yaw:Math.PI/2},4.5],wall:[{u:.4,v:-2.4,yaw:-.35},4.8]},Z={lx:0,ly:0,rx:0,ry:0,lt:0,rt:0};
 for(const ms of[0,60,110]){ let bad=[]; for(const t of T){ const [st,s0]=AT[t.at||'flat']; Object.assign(P.cfg,P.DEF,t.cfg||{},{goofy:false}); S.safe=null; P.reset({...st}); P.drain(); if(t.sw)S.stance=-1; S.s=t.s??s0; const i={...Z},cur={...Z},log=[]; let bail='';

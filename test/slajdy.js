@@ -1,6 +1,7 @@
 // Slajdy po czystym ollie i prędkość po zjechaniu z krawędzi.
 // 1. Gałka w dół, druga w górę, potem w bok: zawsze slajd, nigdy flip. Każda strona murka, regular i goofy, gałka w obie strony, różne chwile i odległości.
 // 2. Spadnięcie z padu (także w manualu) nie zabiera prędkości.
+require('./murek.js');
 const P=require('../src/physics.js'),S=P.S,H=Math.PI/2,Z={lx:0,ly:0,rx:0,ry:0,lt:0,rt:0}; let bad=0,n0=0;
 const K={'Noseslide':[m=>({f:[m,0]}),m=>({f:[-m,0]})],'Tailslide':[m=>({b:[m,0]}),m=>({b:[-m,0]})],'Bluntslide':[()=>({f:[-.75,-.65],b:[.75,-.65]}),()=>({f:[.75,-.65],b:[-.75,-.65]})],'Nosebluntslide':[()=>({f:[-.75,.65],b:[.75,.65]}),()=>({f:[.75,.65],b:[-.75,.65]})]};
 for(const goofy of[false,true])for(const right of[true,false])for(const name in K)K[name].forEach((k,ki)=>{for(const hold of[.10,.14,.18,.26])for(const off of[.12,.2])for(const rel of[0,1]){

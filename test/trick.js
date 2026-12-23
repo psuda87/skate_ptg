@@ -1,4 +1,5 @@
 // node test/trick.js wyjście.jpg kąt[g] "Trick" "Trick"... : każdy trik w jednym rzędzie, kamera nie obraca się z postacią; g = goofy. Czasy liczone od wybicia, a przy grindach od wejścia.
+require('./murek.js');
 const {chromium}=require('./env.js'), {execFileSync}=require('child_process'), T=require('../src/tricks.js');
 const AT={flat:[{u:-26,v:-7.8,yaw:0},4],stairs:[{u:-16.5,v:-37.15,yaw:Math.PI/2},5.5],ledge:[{u:-23.35,v:-26,yaw:Math.PI/2},4.5],rail:[{u:-23.15,v:-2.5,yaw:Math.PI/2},4.5],wall:[{u:.4,v:-2.4,yaw:-.35},4.8]};
 const BI={a:0,b:1,x:2,y:3,lb:4,rb:5,lt:6,rt:7,l3:10,r3:11,left:14,right:15};

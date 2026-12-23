@@ -38,6 +38,7 @@ h1{font-weight:900;font-size:clamp(56px,10vw,132px);line-height:.86;margin:0;col
 #menu h2{font-weight:900;font-size:40px;line-height:1;margin:0 0 12px}
 #items{list-style:none;margin:0;padding:0}#items li{display:flex;justify-content:space-between;gap:16px;padding:7px 12px;font-size:20px;cursor:pointer}
 #items li.on{background:var(--bone);color:var(--coal)}#menu p{margin:12px 0 0;font-size:17px;opacity:.85}
+#items li.link{padding:0;background:#f2c81b;color:var(--coal);margin:6px 0}#items li.link a{flex:1;color:inherit;font-weight:900;font-size:26px;padding:16px 14px;text-align:center}#items li.link.on{outline:4px solid var(--bone);outline-offset:-4px;background:#ffd92e}#card{display:flex;justify-content:center;margin:0 0 12px}#card[hidden]{display:none}#card canvas{width:min(210px,38vh);height:auto}
 #rep{display:none!important}.replay #rep{display:block!important}.replay #pads,.replay #lesson,.replay #hud,.replay #bail{display:none!important}
 #rep{position:fixed;left:0;right:0;bottom:0;padding:16px clamp(16px,3vw,40px) 22px;background:linear-gradient(#0000,#000c)}
 #rep b{font-weight:900;font-size:30px}#rep div{height:5px;background:#fff4;margin-top:8px}#rbar{display:block;height:100%;width:0;background:var(--red)}
@@ -135,7 +136,7 @@ SOFTWARE.
   <div id="tip" hidden></div>
   <button id="snd" type="button" hidden>Dotknij ekranu albo kliknij, żeby włączyć dźwięk</button>
   <div id="lost" hidden>Pad się rozłączył. Podłącz go ponownie.</div>
-  <div id="menu" hidden><section><h2 id="mh">Menu</h2><ul id="items"></ul><pre id="note" hidden></pre><p data-t="Krzyżak lub lewa gałka: wybór i zmiana. {A}: zatwierdź. {B}: wróć.">Krzyżak lub lewa gałka: wybór i zmiana. A: zatwierdź. B: wróć.</p></section></div>
+  <div id="menu" hidden><section><h2 id="mh">Menu</h2><div id="card" hidden></div><ul id="items"></ul><pre id="note" hidden></pre><p data-t="Krzyżak lub lewa gałka: wybór i zmiana. {A}: zatwierdź. {B}: wróć.">Krzyżak lub lewa gałka: wybór i zmiana. A: zatwierdź. B: wróć.</p></section></div>
   <div id="book" hidden><div id="blist"></div><div id="bdet"><h2 id="bn"></h2><p id="bt"></p><canvas id="bc" width="840" height="400"></canvas><button id="bgo" type="button">Ćwicz ten trik</button> <button id="bx" type="button">Wróć</button><small id="bs"></small></div></div>
   <div id="rep"><b>Powtórka</b> &nbsp; <span data-t="{LT} wolniej, {RT} szybciej, {LB} cofa, prawa gałka obraca, lewa przybliża, {B} wychodzi"></span><div><i id="rbar"></i></div></div>
 </div>

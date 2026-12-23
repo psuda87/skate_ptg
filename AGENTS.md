@@ -32,7 +32,8 @@ Jeśli zadanie wymaga zmiany w pliku drugiej strony (na przykład nowego zdarzen
 - Współrzędne fizyki: `u` = wschód, `v` = północ, `h` = góra. W obrazie: x = u, y = h, z = -v.
 - Krok fizyki to 1/240 s. `S` w `physics.js` to stan gracza, `cfg` to ustawienia.
 - `S.br`, `S.by`, `S.bp` to obrót deski: wokół osi długiej, w poziomie i pochylenie nosa.
-- Po każdej zmianie fizyki, trików lub placu uruchom `node test/book.js` (110 trików, 0 błędów) `node test/slide.js` (0 przeskoków deski), `node test/slajdy.js` i `node test/chodzenie.js` (0 błędów).
+- Po każdej zmianie fizyki, trików lub placu uruchom `node test/book.js` (110 trików, 0 błędów) `node test/slide.js` (0 przeskoków deski), `node test/slajdy.js`, `node test/chodzenie.js` i `node test/plac.js` (0 błędów).
+- Testy trików jeżdżą po murku ćwiczebnym z `test/murek.js`, który istnieje tylko w testach. Dzięki temu zmiany na placu ich nie psują.
 - Nowy trik dodaj w `src/tricks.js` razem z ruchem gałek, wtedy test sprawdzi go sam.
 
 ## Sterowanie grindami
@@ -48,6 +49,7 @@ Jeśli zadanie wymaga zmiany w pliku drugiej strony (na przykład nowego zdarzen
 ## Chodzenie i skateshop
 - `S.mode==='walk'`: ruch w `stepWalk` (`src/physics.js`), animacja w `walkPose` (`src/skater.js`), kamera w `walkCam` (`src/main.js`).
 - Skateshop i przystanek: niewidoczne ściany do kolizji są w `src/world.js` (`SHOP`, `STOP`), wygląd w `src/scene.js` (`shop`, `busStop`).
+- Sklep nazywa się KORPOW. Logo to `assets/korpow.webp` (maska ze strony sklepu). Karta z linkiem: `card` i `openK` w `src/main.js`. Przeglądarka nie uznaje przycisku pada za kliknięcie, dlatego link trzeba kliknąć albo dotknąć.
 - Kroki wysyłają zdarzenie `step`, które `src/main.js` zamienia na dźwięk `push`. Osobny dźwięk kroków jest do zrobienia po stronie dźwięków.
 
 ## Znane braki

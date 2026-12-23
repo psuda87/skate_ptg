@@ -1,4 +1,5 @@
 // Każdy trik z książki odtworzony w fizyce: nazwa musi się zgadzać i nie może być upadku.
+require('./murek.js');
 const P=require('../src/physics.js'),T=require('../src/tricks.js'),S=P.S;
 const AT={flat:[{u:-26,v:-7.8,yaw:0},4],stairs:[{u:-16.5,v:-37.15,yaw:Math.PI/2},5.5],ledge:[{u:-23.35,v:-26,yaw:Math.PI/2},4.5],rail:[{u:-23.15,v:-2.5,yaw:Math.PI/2},4.5],wall:[{u:.4,v:-2.4,yaw:-.35},4.8]};
 const Z={lx:0,ly:0,rx:0,ry:0,lt:0,rt:0}; let bad=0; const only=process.argv[2]; if(process.env.WALL)AT.wall=eval(process.env.WALL);

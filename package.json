@@ -1,11 +1,11 @@
 {
   "name": "skate_ptg",
-  "version": "14.0.0",
+  "version": "15.0.0",
   "private": true,
   "description": "Gra deskorolkowa 3D w przeglądarce: plac przy Pomniku Trudu Górniczego w Katowicach, sterowanie padem.",
   "scripts": {
     "build": "python3 build.py",
-    "test": "node test/book.js && node test/slide.js && node test/slajdy.js && node test/chodzenie.js && node test/speed.js && node test/t.js && node test/fuzz.js && node test/entry.js && node test/pads.js",
+    "test": "node test/book.js && node test/slide.js && node test/slajdy.js && node test/chodzenie.js && node test/speed.js && node test/t.js && node test/fuzz.js && node test/entry.js && node test/pads.js && node test/plac.js && node test/sound.js --seams",
     "test:browser": "node test/ctl.js && node test/ps5.js && node test/ui.js && node test/live.js && node test/sklep.js"
   },
   "devDependencies": {
