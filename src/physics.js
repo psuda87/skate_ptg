@@ -17,7 +17,7 @@ const Phys = ((W) => {
   function reset(p){
     Object.assign(S,{ u:p.u,v:p.v,h:W.ground(p.u,p.v),yaw:p.yaw,mode:'ground',s:0,lat:0,vu:0,vv:0,vh:0,slope:0,cross:0,
       stance:p.stance||(cfg.goofy?-1:1), by:0,br:0,bp:0,wy:0,wr:0,wp:0, steer:0,lean:0,crouch:0,push:-1,pushC:false,rv:null,tap:null,load:null,loadT:0,snap:null,zoneT:0,man:null,
-      airT:0,spin:0,spinAcc:0,flip:null,caught:true,tweakArmed:false,popT:9,nollie:false,g:null,visYaw:0,impact:0,slide:0,grindCd:0,wallCd:0,wind:0,spinK:1,grabbing:false,grabT:0,oneT:0,grabN:null,pend:null,
+      airT:0,so:null,spin:0,spinAcc:0,flip:null,caught:true,tweakArmed:false,popT:9,nollie:false,g:null,visYaw:0,impact:0,slide:0,grindCd:0,wallCd:0,wind:0,spinK:1,grabbing:false,grabT:0,oneT:0,grabN:null,pend:null,
       feet:1,bailT:0,ep:0,stall:null,hippie:-1,plant:null,cave:-1,wall:null,one:0,late:null,slideT:0,slideD:0,prevSp:false,fN:0,bN:0,soft:false,trick:null,combo:[],comboT:0,braking:false,prevRB:false,prevA:false,prevAny:false,landT:9,time:S.time||0,air0:0 });
     if(!S.safe) S.safe={u:p.u,v:p.v,yaw:p.yaw,stance:S.stance};
   }
@@ -98,10 +98,10 @@ const Phys = ((W) => {
     const vPop=Math.sqrt(2*AG*hgt);
     let vu,vv,vh;
     if(S.mode==='grind'){ const g=S.g; if(!g.named) nameGrind(); S.pend=null; vu=g.e.d[0]*g.dir*g.s; vv=g.e.d[1]*g.dir*g.s; vh=g.e.sl*g.dir*g.s+vPop*.85;
-      const k=(i.rt-i.lt); const lft=[-Math.sin(S.yaw),Math.cos(S.yaw)]; let o=-k*1.4; if(Math.abs(k)<.2&&g.out) { vu+=g.out[0]*.55; vv+=g.out[1]*.55; } vu+=lft[0]*o; vv+=lft[1]*o; S.grindCd=.28; }
+      slideOut(clamp(i.lt-i.rt,-1,1),true); const k=(i.rt-i.lt); const lft=S.so?[-Math.sin(g.travel),Math.cos(g.travel)]:[-Math.sin(S.yaw),Math.cos(S.yaw)]; let o=-k*1.4; if(Math.abs(k)<.2&&g.out) { vu+=g.out[0]*.55; vv+=g.out[1]*.55; } vu+=lft[0]*o; vv+=lft[1]*o; S.grindCd=.28; }
     else { vu=f[0]*S.s-Math.sin(S.yaw)*S.lat; vv=f[1]*S.s+Math.cos(S.yaw)*S.lat; vh=S.s*S.slope+vPop; }
     S.offG=S.mode==='grind'; S.vu=vu;S.vv=vv;S.vh=vh; S.mode='air'; S.airT=0; S.popT=0; S.nollie=nol; S.caught=true; S.tweakArmed=false; S.spinAcc=0; S.air0=S.h;
-    S.spinK=1+.6*clamp((S.wind-.15)/.12,0,1); S.spin=(i.lt-i.rt)*(S.spinK>1.05?7.2:3.1)*cfg.spin; S.wp=(nol?-1:1)*23; S.load=null; S.man=null; S.push=-1; S.visYaw=0;
+    S.spinK=1+.6*clamp((S.wind-.15)/.12,0,1); S.spin=(i.lt-i.rt)*(S.spinK>1.05?7.2:3.1)*cfg.spin; S.wp=(nol?-1:1)*23; if(S.so){ S.so.wound=S.spinK>1.05; S.spin=0; } S.load=null; S.man=null; S.push=-1; S.visYaw=0;
     S.g=null; S.snap=null; S.trick={flips:0,shuv:0,body:0,nollie:nol,sw,popped:true}; S.ep=0; S.lateK=0; S.lateN=false; S.late=null; S.grabT=0; S.oneT=0; S.plant=null; S.stall=null; S.wall=null; S.grabFree=!(i.lb||i.rb);
     if(kind&&kind!=='Pressure'&&kind!=='Impossible'){ S.trick.plant=kind; S.plant={k:kind,T:0,u:S.u,v:S.v,h:S.h}; if(kind!=='No Comply') S.trick.nollie=false; }
     S.flip={roll:0,rollT:0,yaw:0,yawT:0,pit:0,pitT:0,flick:0,scoop:0,p:0,open:!kind&&!ollie,plain:!!plain,alt,sp:false};
@@ -166,7 +166,7 @@ const Phys = ((W) => {
     const g=S.g={e,t,dir,s:Math.min(Math.hypot(S.vu,S.vv),Math.abs(vt)*.6+Math.hypot(S.vu,S.vv)*.4)*.99,side,fs,ang,spun:clean&&spun===1,dark,T:0,out:e.n,travel,name:'',fam:0,rel:0,pit:0,off:0,mu:.08,named:false};
     if(S.trick&&g.spun) g.spinName=trickName(Object.assign({},S.trick,{body:S.spinAcc*S.stance*180/PI})); setGrind(front,back,true);
     if(!g.spun) finishTrick(true); else S.pend=S.trick, S.trick=null;
-    S.mode='grind'; S.load=null; S.impact=clamp(-S.vh/6,0.1,.6); S.vh=0; S.flip=null; S.caught=true; S.late=null; if(dark) S.br=PI; ev('grind',{rail:e.rail,mat:e.mat});
+    S.mode='grind'; S.so=null; S.load=null; S.impact=clamp(-S.vh/6,0.1,.6); S.vh=0; S.flip=null; S.caught=true; S.late=null; if(dark) S.br=PI; ev('grind',{rail:e.rail,mat:e.mat});
     return true;
   }
   // Co mówią gałki: fam 0 = deska prosto (50-50, 5-0, nosegrind), 1 = po skosie (smith, crooked), 2 = bokiem (slide), -1 = nic.
@@ -223,6 +223,7 @@ const Phys = ((W) => {
 
   // ── lądowanie ──
   function land(g,front,back,i){
+    const so=S.so; S.so=null;
     const F=S.flip; if(F&&F.lock) return landStall(g,F.lock); if(F&&!S.caught&&F.half&&Math.abs(F.rollT-F.roll)<.8) doCatch(true);
     let er=wrap(S.br), ey=foldPi(S.by); if(!S.caught&&F&&F.pitT&&Math.abs(F.pitT-F.pit)>1.1) return bail('Deska nieobrócona do końca');
     if(!S.caught&&F){ if(Math.abs(er)>.95||Math.abs(ey)>1.0) return bail(Math.abs(er)>.95?'Deska nieobrócona do końca':'Deska stanęła bokiem'); }
@@ -230,11 +231,11 @@ const Phys = ((W) => {
     const sp=Math.hypot(S.vu,S.vv);
     const su=slopeAt(S.u,S.v,1,0), sv=slopeAt(S.u,S.v,0,1); const flat=Math.abs(su)<1.2&&Math.abs(sv)<1.2; const vn=S.vh-(flat?su*S.vu+sv*S.vv:0);
     if(vn<-7.8) return bail('Za wysoki upadek');
-    settle(); ey=foldPi(S.by); if(S.tweakArmed&&S.caught&&Math.abs(ey)>.7&&sp>.8&&Math.abs(foldPi(S.yaw-Math.atan2(S.vv,S.vu)))<.8){ ey=0; S.vu*=.9; S.vv*=.9; ev('slide',{}); }   // minięta krawędź: nogi zdążą obrócić deskę z powrotem
+    settle(); ey=foldPi(S.by); if(!so&&S.tweakArmed&&S.caught&&Math.abs(ey)>.7&&sp>.8&&Math.abs(foldPi(S.yaw-Math.atan2(S.vv,S.vu)))<.8){ ey=0; S.vu*=.9; S.vv*=.9; ev('slide',{}); }   // minięta krawędź: nogi zdążą obrócić deskę z powrotem
     const bodyYaw=S.yaw; let bd=S.yaw+ey; const vdir=Math.atan2(S.vv,S.vu); let phi=sp>.8?foldPi(bd-vdir):0; const a=Math.abs(phi)*180/PI;
     const tr=clamp((i.lt||0)-(i.rt||0),-1,1), sd=Math.sign(S.spinAcc); let rest=0;
     if(sp>1.4&&Math.abs(S.spinAcc)>.6&&tr*sd>.3){ const m=wrap(bd-vdir)*sd, r=((PI-m)%PI+PI)%PI; if(r>.22&&r<2.0) rest=r*sd; }   // tyle brakuje do 180 albo 360
-    if(!rest&&a>58&&sp>1.6) return bail('Lądowanie bokiem do jazdy');
+    if(!rest&&a>58&&sp>(so?SIDE:1.6)) return bail('Lądowanie bokiem do jazdy');
     if(rest&&S.trick) S.spinAcc+=rest; finishTrick(false);
     // ciało i deska wracają do wspólnego kierunku
     const al=!rest&&sp>.8&&a<=58; if(al) bd-=phi; S.yaw=wrap(bd+rest); S.visYaw=rest?0:wrap(bodyYaw-bd); 
@@ -349,7 +350,7 @@ const Phys = ((W) => {
     else S.bp+=(0-S.bp)*Math.min(1,DT*18);
     if(S.snap) stepSnap(i,front,back,false); else if(S.hippie<0) loadPop(i,front,back);
   }
-  function leaveGround(vu,vv,vh){ S.offG=false; S.vu=vu;S.vv=vv;S.vh=vh; S.mode='air'; S.airT=0; S.popT=9; S.spin=0; S.spinAcc=0; S.caught=true; S.tweakArmed=true; S.nollie=false; S.man=null; S.push=-1; S.air0=S.h; S.by=0; S.ep=0; S.late=null; S.grabT=S.oneT=0; S.grabFree=true; S.hippie=-1;
+  function leaveGround(vu,vv,vh){ S.offG=false; S.so=null; S.vu=vu;S.vv=vv;S.vh=vh; S.mode='air'; S.airT=0; S.popT=9; S.spin=0; S.spinAcc=0; S.caught=true; S.tweakArmed=true; S.nollie=false; S.man=null; S.push=-1; S.air0=S.h; S.by=0; S.ep=0; S.late=null; S.grabT=S.oneT=0; S.grabFree=true; S.hippie=-1;
     S.flip={roll:0,rollT:0,yaw:0,yawT:0,pit:0,pitT:0,open:false}; S.trick={flips:0,shuv:0,body:0,nollie:false,sw:S.stance!==(cfg.goofy?-1:1),popped:false}; S.lateK=0; S.lateN=false; S.wp=0; S.load=null; }
   function segX(ax,ay,bx,by,r){ const cx=r.a[0],cy=r.a[1],dx=r.b[0]-cx,dy=r.b[1]-cy,ex=bx-ax,ey=by-ay,den=ex*dy-ey*dx; if(Math.abs(den)<1e-9) return null; const t=((cx-ax)*dy-(cy-ay)*dx)/den,q=((cx-ax)*ey-(cy-ay)*ex)/den; return t>=0&&t<=1&&q>=0&&q<=1?q:null; }
 
@@ -395,9 +396,10 @@ const Phys = ((W) => {
     S.one=0; if(S.caught&&!S.grabbing&&S.popT>.1){ const r=!!(i.right||i.r3),l=!!(i.left||i.l3); if(r||l){ S.one=r&&l?3:r?1:2; S.oneT+=DT; S.footN=r&&l?'Airwalk':'One Foot'; } }
     S.vh-=AG*cfg.gravity*DT; 
     // obrót ciała
-    const want=(i.lt-i.rt)*5.7*cfg.spin*(S.spinK||1); S.spin+=clamp(want-S.spin,-DT*(Math.abs(want)>.3?24:9),DT*(Math.abs(want)>.3?24:9));
+    const so=S.so; if(so) turnOut(so,clamp(i.lt-i.rt,-1,1));
+    const want=S.so?0:(i.lt-i.rt)*5.7*cfg.spin*(S.spinK||1); if(!S.so) S.spin+=clamp(want-S.spin,-DT*(Math.abs(want)>.3?24:9),DT*(Math.abs(want)>.3?24:9));
     S.yaw=wrap(S.yaw+S.spin*DT); S.spinAcc+=S.spin*DT;
-    if(Math.abs(want)<.3){ // asysta: domyka obrót do kierunku jazdy
+    if(!S.so&&Math.abs(want)<.3){ // asysta: domyka obrót do kierunku jazdy
       const sp=Math.hypot(S.vu,S.vv); if(sp>.8){ const e=foldPi(S.yaw-Math.atan2(S.vv,S.vu)); if(Math.abs(e)<1.0){ const c=-e*Math.min(1,DT*6.5); S.yaw+=c; S.spinAcc+=c; } } }
     // flip i shuv
     const P=S.flip;
@@ -423,7 +425,7 @@ const Phys = ((W) => {
         if(!S.tweakArmed&&!S.offG&&S.popT>.06&&stickShape(front,back).fam===2) S.tweakArmed=true;
         if(!S.tweakArmed&&Math.abs(front.x)<.35&&Math.abs(back.x)<.35&&S.popT>.1) S.tweakArmed=true;
         lateFlick(front,back); const H=stickShape(front,back);
-        const tail0=Math.cos(S.yaw-Math.atan2(S.vv,S.vu))<0?-1:1; let tw=S.tweakArmed&&!S.grabbing&&S.caught&&H.fam>0?(S.near?slideSide(H,S.edgeS||1):H.sg)*(H.fam===2?(H.one&&!S.near?.95:PI/2)*tail0:PI/4):0; if(tw&&!S.near&&timeLeft()<.17) tw=0;   // obok przeszkody deska wraca pod nogi przed lądowaniem
+        const tail0=Math.cos(S.yaw-Math.atan2(S.vv,S.vu))<0?-1:1; let tw=S.tweakArmed&&!S.grabbing&&S.caught&&H.fam>0?(S.near?slideSide(H,S.edgeS||1):H.sg)*(H.fam===2?(H.one&&!S.near?.95:PI/2)*tail0:PI/4):0; if(tw&&!S.near&&timeLeft()<.17) tw=0; if(S.so) tw=S.by;   // obok przeszkody deska wraca pod nogi przed lądowaniem
         S.by+=(tw-S.by)*Math.min(1,DT*19);
       }
     }
@@ -464,6 +466,19 @@ const Phys = ((W) => {
   }
   function doCatch(){ const F=S.flip; if(F.half){ S.br=0; S.by=0; } S.ep=0; F.pit=F.pitT=0; F.half=false; S.caught=true; const k=Math.round(F.yaw/PI); S.br=wrap(S.br); S.by=foldPi(S.by); F.rollT=F.yawT=F.roll=F.yaw=0; S.tweakArmed=false; ev('catch',{}); }
 
+  // Zejście ze slajdu. dir: kierunek nosa deski w slajdzie, by0: skręt deski względem ciała, psi: ile już obrócono (+ w lewo), 90 stopni = deska wzdłuż jazdy.
+  // Od strony obrotu zależy, czy wyjdzie jazda przodem, czy fakie. Ciało dogania deskę i po obrocie stoi na niej prosto. Zwraca kierunek ciała i skręt deski.
+  const SIDE=2.3;                                   // powyżej tej prędkości lądowanie bokiem kończy się upadkiem
+  function turned(dir,by0,psi){ const by=by0*(1-Math.min(1,Math.abs(psi)/(PI/2))); return [wrap(dir+psi-by),by]; }
+  function slideOut(k,pop){ const g=S.g; S.so=null; if(!g||g.fam!==2||g.dark) return; const psi=g.psi||0, sig=Math.abs(k)>.25?Math.sign(k):Math.abs(psi)>.2?Math.sign(psi):0; if(pop&&!sig) return;   // wybicie bez L2 i R2 prostuje deskę jak dotąd
+    S.so={dir:g.travel+g.rel,by0:wrap(g.rel-(g.base||0)),psi,sig,done:false,wound:false}; }
+  function turnOut(o,k){
+    if(o.done&&(Math.abs(k)<.2||o.wound)&&Math.abs(S.by)<.05){ S.so=null; return; }
+    if(!o.sig&&Math.abs(k)>.25) o.sig=Math.sign(k);
+    if(o.sig&&!o.done){ const t=o.sig*PI/2; o.psi+=clamp(t-o.psi,-6.5*DT,6.5*DT); if(o.psi===t) o.done=true; }
+    const [y,b]=turned(o.dir,o.by0,o.psi), m=Math.min(1,DT*22); S.yaw=wrap(S.yaw+wrap(y-S.yaw)*m); S.by+=(b-S.by)*m; S.spin=0;
+  }
+
   function stepGrind(i,F){
     const {f:front,b:back}=F, g=S.g; let e=g.e; g.T+=DT; S.comboT=0;
     if(g.T<.35||g.fam===0&&!g.dark) setGrind(front,back,false); if(g.wantL!==g.want){ g.wantL=g.want; g.wT=0; } g.wT=(g.wT||0)+DT; if(g.T>.2&&g.wT>(S.load?.35:.08)) nameGrind();
@@ -471,13 +486,16 @@ const Phys = ((W) => {
     if(g.s<.35){ const o=g.out||[-e.d[1],e.d[0]]; S.vu=e.d[0]*g.dir*g.s+o[0]*.9;S.vv=e.d[1]*g.dir*g.s+o[1]*.9;S.vh=.3; exitGrind(); return; }
     g.t+=g.dir*g.s*DT;
     if(g.t>e.len||g.t<0){ const nx=g.dir>0?e.next:e.prev; if(nx){ const r=g.dir>0?g.t-e.len:nx.len+g.t; const nt=Math.atan2(nx.d[1]*g.dir,nx.d[0]*g.dir); S.yaw=wrap(S.yaw+wrap(nt-g.travel)); g.travel=nt; g.e=e=nx; g.t=clamp(r,0,nx.len); g.out=nx.n; g.s*=.995; }
-      else { S.vu=e.d[0]*g.dir*g.s;S.vv=e.d[1]*g.dir*g.s;S.vh=sl*g.s+.25; exitGrind(); return; } }
+      else { S.vu=e.d[0]*g.dir*g.s;S.vv=e.d[1]*g.dir*g.s;S.vh=sl*g.s+.25; slideOut(clamp(i.lt-i.rt,-1,1)); exitGrind(); return; } }
     const pu=e.a[0]+e.d[0]*g.t,pv=e.a[1]+e.d[1]*g.t,ph=e.a[2]+e.sl*g.t, k=Math.min(1,DT*22);
     const by=g.travel+g.rel; const cu=pu-Math.cos(by)*g.off,cv=pv-Math.sin(by)*g.off;
     S.u+=e.d[0]*g.dir*g.s*DT; S.v+=e.d[1]*g.dir*g.s*DT; S.u+=(cu-S.u)*k; S.v+=(cv-S.v)*k; S.h+=(ph-.015-S.h)*k;
     // tył lub przód ciała zostaje w kierunku jazdy, deska obrócona pod nogami
-    const ty=wrap(S.yaw-g.travel), base=Math.cos(ty)>=0?0:PI; const dy=wrap(g.travel+base-S.yaw); S.yaw=wrap(S.yaw+dy*Math.min(1,DT*7)); 
-    S.by+=((g.fam===2&&!g.dark?wrap(g.travel+g.rel-S.yaw):foldPi(g.travel+g.rel-S.yaw))-S.by)*Math.min(1,DT*16); S.bp+=(g.pit*(base?-1:1)+Math.atan(sl)*(Math.abs(g.rel)<1?1:0)-S.bp)*Math.min(1,DT*14); S.br+=((g.dark?PI:0)-S.br)*Math.min(1,DT*14);
+    const ty=wrap(S.yaw-g.travel), side=g.fam===2&&!g.dark; if(!side||g.base===undefined) g.base=Math.cos(ty)>=0?0:PI; const base=g.base;
+    // L2 obraca w lewo, R2 w prawo: jeszcze na przeszkodzie deska i ciało skręcają w stronę zejścia
+    if(side){ const k=g.T>.2?clamp(i.lt-i.rt,-1,1):0; g.psi=(g.psi||0)+clamp((Math.abs(k)>.12?k*.85:0)-(g.psi||0),-2.8*DT,2.8*DT); } else g.psi=0;
+    const dy=side?wrap(turned(g.travel+g.rel,wrap(g.rel-base),g.psi)[0]-S.yaw):wrap(g.travel+base-S.yaw); S.yaw=wrap(S.yaw+dy*Math.min(1,DT*(g.psi?14:7)));
+    S.by+=((side?wrap(g.travel+g.rel+g.psi-S.yaw):foldPi(g.travel+g.rel-S.yaw))-S.by)*Math.min(1,DT*16); S.bp+=(g.pit*(base?-1:1)+Math.atan(sl)*(Math.abs(g.rel)<1?1:0)-S.bp)*Math.min(1,DT*14); S.br+=((g.dark?PI:0)-S.br)*Math.min(1,DT*14);
     S.vu=e.d[0]*g.dir*g.s;S.vv=e.d[1]*g.dir*g.s;S.vh=sl*g.s; S.s=g.s;
     if(g.T>.22&&(g.fam===0||armed(g,front,back))) { if(g.dark){ if(Math.max(Math.hypot(front.x,front.y),Math.hypot(back.x,back.y))>.7) darkOut(); } else loadPop(i,front,back); }
   }
@@ -490,22 +508,26 @@ const Phys = ((W) => {
 
   // ── chodzenie: postać zeszła z deski i niesie ją w ręce ──
   // i.cy = kierunek kamery. Lewa gałka chodzi względem kamery, R2 biegnie, A skacze.
-  const WR=.24, STEP=.40;                          // promień postaci i najwyższy stopień, na który da się wejść
+  const WR=.30, STEP=.40;                          // promień postaci i najwyższy stopień, na który da się wejść
   function walkOn(){ if(S.mode!=='ground'||S.stall||S.rv||S.snap||S.cave>=0||S.hippie>=0) return false; const f=fwd(), v=Math.min(S.s,4.2);
     S.vu=f[0]*v; S.vv=f[1]*v; S.vh=0; S.mode='walk'; S.walk={fall:false,air:0,ph:0,m:0}; S.load=null; S.man=null; S.push=-1; S.braking=false; S.combo=[]; S.trick=null; S.flip=null; S.steer=S.lean=0; S.by=S.br=S.bp=0; S.visYaw=0; S.s=v; S.slope=S.cross=0; S.prevA=true; ev('off',{}); return true; }
   function walkOff(){ if(S.mode!=='walk'||S.walk.fall) return false; const t=S.time, safe=S.safe, v=Math.min(3.2,Math.hypot(S.vu,S.vv)); reset({u:S.u,v:S.v,yaw:v>.6?Math.atan2(S.vv,S.vu):S.yaw}); S.time=t; S.safe=safe; S.s=v; S.landT=.2; S.prevAny=S.prevSp=true; ev('on',{}); return true; }
   // czy da się stanąć: nic wyższego niż stopień w kole wokół postaci
   let nr=null;                                      // bryły w pobliżu, żeby nie przeglądać całego placu przy każdym sprawdzeniu
   function blocked(u,v,h){ if(!nr||Math.abs(u-nr.u)>1||Math.abs(v-nr.v)>1) nr={u,v,L:W.prisms.filter(p=>p.x0<u+1.5&&p.x1>u-1.5&&p.y0<v+1.5&&p.y1>v-1.5)};
-    const hi=(x,y)=>{ for(const p of nr.L) if(x>=p.x0&&x<=p.x1&&y>=p.y0&&y<=p.y1&&W.inPoly(p.poly,x,y)&&W.topAt(p,x,y)>h+STEP) return true; return false; };
+    const hi=(x,y)=>{ for(const p of nr.L) if(x>=p.x0&&x<=p.x1&&y>=p.y0&&y<=p.y1&&W.inPoly(p.poly,x,y)&&W.topAt(p,x,y)+(p.mat==='soil'?3:0)>h+STEP) return true; return false; };   // w krzewy na klombie nie da się wejść
     for(let k=0;k<16;k++){ const a=k*PI/8; if(hi(u+Math.cos(a)*WR,v+Math.sin(a)*WR)) return true; } return hi(u,v); }
+  // stoi za blisko ściany (po zejściu z deski albo z murka): kierunek do najbliższego wolnego miejsca
+  function wayOut(u,v,h){ for(let r=.04;r<1.7;r+=r<.4?.04:.12) for(let k=0;k<16;k++){ const a=k*PI/8,c=Math.cos(a),s=Math.sin(a); if(!blocked(u+c*r,v+s*r,h)) return [c,s]; } return null; }
   function railHit(u,v,nu,nv,h){ for(const r of W.rails){ const d=Math.hypot(nu-u,nv-v)||1, x=segX(u,v,nu+(nu-u)/d*WR,nv+(nv-v)/d*WR,r); if(x===null) continue; const rh=r.a[2]+(r.b[2]-r.a[2])*x; if(rh>h+STEP&&rh<h+1.8) return r; } return null; }
   function stepWalk(i){
     const w=S.walk, cy=i.cy??S.yaw, m=Math.min(1,Math.hypot(i.lx,i.ly)), run=clamp(i.rt||0,0,1), top=m*(1.65+2.75*run), c=Math.cos(cy), s=Math.sin(cy), k=m>.01?top/Math.hypot(i.lx,i.ly):0;
     const tu=(c*i.ly+s*i.lx)*k, tv=(s*i.ly-c*i.lx)*k, du=tu-S.vu, dv=tv-S.vv, d=Math.hypot(du,dv), a=Math.min(d,(w.fall?3:m>.05?13:10)*DT); if(d>1e-6){ S.vu+=du/d*a; S.vv+=dv/d*a; }
     if(m>.12){ const e=wrap(Math.atan2(tv,tu)-S.yaw); S.yaw=wrap(S.yaw+clamp(e*11*DT,-9*DT,9*DT)); }
-    let sp=Math.hypot(S.vu,S.vv); if(sp>.02){ const feetH=S.h+(w.fall?-.1:0), ok=(u,v)=>!blocked(u,v,feetH)&&!railHit(S.u,S.v,u,v,S.h), stuck=blocked(S.u,S.v,feetH), nu=clamp(S.u+S.vu*DT,-49.4,45), nv=clamp(S.v+S.vv*DT,-75,45);
-      if(ok(nu,nv)||stuck){ S.u=nu;S.v=nv; } else { let best=null; for(const q of[.35,-.35,.7,-.7,1.05,-1.05,1.4,-1.4]){ const C=Math.cos(q),N=Math.sin(q),x=(S.vu*C-S.vv*N)*C,y=(S.vu*N+S.vv*C)*C; if(ok(S.u+x*DT,S.v+y*DT)){ best=[x,y]; break; } } if(best){ S.u+=best[0]*DT; S.v+=best[1]*DT; sp=Math.hypot(...best); } else { S.vu*=1-Math.min(1,DT*30); S.vv*=1-Math.min(1,DT*30); sp=0; } } }
+    let sp=Math.hypot(S.vu,S.vv); const feetH=S.h+(w.fall?-.1:0), exit=blocked(S.u,S.v,feetH)?wayOut(S.u,S.v,feetH):null;
+    if(exit){ const k=S.vu*exit[0]+S.vv*exit[1], add=Math.max(0,-k)+1.3; S.u=clamp(S.u+(S.vu+exit[0]*add)*DT,-49.4,45); S.v=clamp(S.v+(S.vv+exit[1]*add)*DT,-75,45); }
+    else if(sp>.02){ const ok=(u,v)=>!blocked(u,v,feetH)&&!railHit(S.u,S.v,u,v,S.h), nu=clamp(S.u+S.vu*DT,-49.4,45), nv=clamp(S.v+S.vv*DT,-75,45);
+      if(ok(nu,nv)){ S.u=nu;S.v=nv; } else { let best=null; for(const q of[.35,-.35,.7,-.7,1.05,-1.05,1.4,-1.4]){ const C=Math.cos(q),N=Math.sin(q),x=(S.vu*C-S.vv*N)*C,y=(S.vu*N+S.vv*C)*C; if(ok(S.u+x*DT,S.v+y*DT)){ best=[x,y]; break; } } if(best){ S.u+=best[0]*DT; S.v+=best[1]*DT; sp=Math.hypot(...best); } else { S.vu*=1-Math.min(1,DT*30); S.vv*=1-Math.min(1,DT*30); sp=0; } } }
     const g=W.ground(S.u,S.v,gq); S.soft=gq.soft;
     if(!w.fall){ if(i.a&&!S.prevA){ w.fall=true; w.jump=true; w.air=0; S.vh=3.35; ev('step',{}); } else if(g<S.h-.45){ w.fall=true; w.jump=false; w.air=0; S.vh=0; } else S.h+=(g-S.h)*Math.min(1,DT*16); }
     if(w.fall){ w.air+=DT; S.vh-=9.81*DT; S.h+=S.vh*DT; if(S.h<=g&&S.vh<=0){ const v=-S.vh; S.h=g; S.vh=0; w.fall=false; w.land=v; w.lt=0; S.landT=0; ev('land',{v:v*.7,clean:true,foot:true}); if(v>5){ S.vu*=.4; S.vv*=.4; } } }

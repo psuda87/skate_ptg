@@ -104,6 +104,7 @@ const Tricks=(()=>{
   add(c,'Airwalk','Ollie i w locie wciśnij obie gałki.',F({ly:1},[n(.6,.9,{l3:1,r3:1})]),{std:1});
   // ── grindy ──
   c='Grindy i slajdy'; const G=(h,o={})=>[n(.1,.62,{ry:-1}),n(.62,.7,{ry:-1,ly:1}),n(.86,1.75,h)], R=(h)=>({demo:G(h)});
+  const OUT='. Przed końcem {LT} albo {RT} ustawia deskę do zjazdu.';
   const gr=(name,txt,h,o)=>add(c,name,txt,G(h),Object.assign({at:'ledge',grind:1},o));
   gr('50-50','Przednia w górę i tylna w dół, albo wskocz dokładnie na krawędź z puszczonymi gałkami.',{ly:1,ry:-1});
   gr('5-0','Tuż przed krawędzią sama tylna w dół.',{ry:-1});
@@ -116,12 +117,12 @@ const Tricks=(()=>{
   gr('Suski Grind','Tylna w dół po skosie, w stronę krawędzi.',{ry:-.75,rx:.75});
   gr('Overwilly','Obie w górę, lekko rozchylone (nos za krawędź).',{ry:.9,ly:.9,lx:.4,rx:-.4});
   gr('Willy Grind','Obie w górę, lekko rozchylone (nos od krawędzi).',{ry:.9,ly:.9,lx:-.4,rx:.4});
-  gr('Noseslide','Sama przednia gałka w bok, w stronę murka.',{lx:1});
-  gr('Tailslide','Sama tylna gałka w bok, w stronę murka.',{rx:1});
-  gr('Boardslide','Obie gałki w przeciwne boki, nos nad przeszkodę.',{lx:1,rx:-1},{at:'rail'});
-  gr('Lipslide','Obie gałki w przeciwne boki, tail nad przeszkodę.',{lx:-1,rx:1},{at:'rail'});
-  gr('Bluntslide','Gałki po skosie: obie w dół i w przeciwne boki.',{lx:-.75,ly:-.65,rx:.75,ry:-.65});
-  gr('Nosebluntslide','Gałki po skosie: obie w górę i w przeciwne boki.',{lx:-.75,ly:.65,rx:.75,ry:.65});
+  gr('Noseslide','Sama przednia gałka w bok, w stronę murka'+OUT,{lx:1});
+  gr('Tailslide','Sama tylna gałka w bok, w stronę murka'+OUT,{rx:1});
+  gr('Boardslide','Obie gałki w przeciwne boki, nos nad przeszkodę'+OUT,{lx:1,rx:-1},{at:'rail'});
+  gr('Lipslide','Obie gałki w przeciwne boki, tail nad przeszkodę'+OUT,{lx:-1,rx:1},{at:'rail'});
+  gr('Bluntslide','Gałki po skosie: obie w dół i w przeciwne boki'+OUT,{lx:-.75,ly:-.65,rx:.75,ry:-.65});
+  gr('Nosebluntslide','Gałki po skosie: obie w górę i w przeciwne boki'+OUT,{lx:-.75,ly:.65,rx:.75,ry:.65});
   add(c,'Hurricane','BS lub FS 180 do feeble: obrót spustem, potem tylna w dół i przednia w bok.',[n(.1,.62,{ry:-1}),n(.62,.7,{ry:-1,ly:1}),n(.35,.98,{lt:1}),n(.93,1.75,{ry:-1,lx:1})],{at:'ledge',grind:1});
   add(c,'Barley Grind','180 do smitha: obrót spustem, potem tylna w dół i przednia w bok.',[n(.1,.62,{ry:-1}),n(.62,.7,{ry:-1,ly:1}),n(.35,.98,{lt:1}),n(.93,1.75,{ry:-1,lx:-1})],{at:'ledge',grind:1});
   add(c,'Darkslide','Kickflip przy krawędzi, a gdy deska jest do góry kołami, gałki w przeciwne boki.',[n(.1,.62,{ry:-1}),n(.62,.67,{lx:-1}),n(.86,1.75,{lx:1,rx:-1})],{at:'ledge',grind:1});

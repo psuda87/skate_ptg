@@ -208,6 +208,7 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
   // ── chód i bieg: krok liczony z fazy w fizyce, deska niesiona pod prawą ręką ──
   const wk={}, D=V(), RT=V(), bm=new THREE.Matrix4(), bx=V(), by=V(), bz=V();
   const ease=(k,t,r,dt,sn)=>wk[k]=sn||wk[k]===undefined?t:wk[k]+(t-wk[k])*(1-Math.exp(-dt*r));
+  const TOE=.25, HEEL=.08;
   function walkPose(S,i,dt){
     const sn=dt>=1, cl=Phys.clamp, w=S.walk, lf=S.stance>0, sF=lf?-1:1, T=S.time, air=w.fall; leftFront.v=lf; if(!(dt>0))dt=1e-4;
     D.set(Math.cos(S.yaw),0,-Math.sin(S.yaw)); RT.set(Math.sin(S.yaw),0,Math.cos(S.yaw));
@@ -216,8 +217,11 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
     const hy=ease('hy',S.h,16,dt,sn||air), hips=joints[J.hips].set(S.u,hy+.925-.03*mv-.05*run+bob-dip-.02*up,-S.v).addScaledVector(RT,Math.sin(w.ph*Math.PI*2)*.018*mv*(1-run)+(1-mv)*.012*Math.sin(T*.7));
     // stopy: podpór, odbicie z palców, przeniesienie
     const foot=[0,1].map(k=>{ const p=((w.ph+(k?.5:0))%1+1)%1, side=k?-sF:sF; let x,y=0,h=0; if(p<beta){ const q=p/beta; x=A*(1-2*q); h=sm(.62,1,q)*mv; } else { const t=(p-beta)/(1-beta); x=-A*Math.cos(Math.PI*t); y=(.075+.17*run)*Math.sin(Math.PI*Math.pow(t,.8))*mv; h=(1-sm(.05,.55,t))*mv; }
-      x+=(1-mv)*(k?-.05:.06)+lean*.3; const o=ft[k].set(S.u,0,-S.v).addScaledVector(D,x).addScaledVector(RT,side*(.085+.02*(1-mv)));
-      let g=World.ground(o.x,-o.z); if(Math.abs(g-S.h)>.45)g=S.h; g=ease('g'+k,g,p<beta?30:14,dt,sn||air); const ya=g+ANK+y+h*(.055+.04*run), yb=hy+ANK+(k?.10:.24)*(w.jump?1:.5); o.y=ya+(yb-ya)*up; if(up>.02)o.addScaledVector(D,(k?-.16:.14)*up); return {x,h:h*(1-up)+.45*up}; });
+      x+=(1-mv)*(k?-.05:.06)+lean*.3; const sd=side*(.085+.02*(1-mv)), at=d=>World.ground(S.u+D.x*d+RT.x*sd,S.v-D.z*d-RT.z*sd);
+      // but nie wchodzi w ścianę (krok się skraca), a na stopniu staje cały na wyższym poziomie
+      if(!air){ const top=Math.max(S.h,World.ground(S.u,S.v))+.405; let a=0,b=0; const F=x+TOE, B=x-HEEL; while(a<F&&at(a+.03)<=top)a+=.03; while(b>B&&at(b-.03)<=top)b-=.03; if(a<F)x=Math.max(a-TOE,-.12); else if(b>B)x=Math.min(b+HEEL,.12); }
+      const o=ft[k].set(S.u,0,-S.v).addScaledVector(D,x).addScaledVector(RT,sd);
+      let g=-9; for(const d of[-HEEL,0,TOE*.5,TOE]){ const q=at(x+d); if(q<=S.h+.45&&q>g)g=q; } if(g<S.h-.45)g=S.h; g=ease('g'+k,g,g>(wk['g'+k]??g)?45:p<beta?30:14,dt,sn||air); const ya=g+ANK+y+h*(.055+.04*run), yb=hy+ANK+(k?.10:.24)*(w.jump?1:.5); o.y=ya+(yb-ya)*up; if(up>.02)o.addScaledVector(D,(k?-.16:.14)*up); return {x,h:h*(1-up)+.45*up}; });
     // tułów i barki obracają się przeciwnie do nóg
     upv.set(0,1,0).addScaledVector(D,lean+dip*1.6).normalize(); const tw=mv*(.13+.10*run)*Math.cos(w.ph*Math.PI*2)*(lf?1:-1); face.copy(D).multiplyScalar(Math.cos(tw)).addScaledVector(RT,Math.sin(tw)); face.addScaledVector(upv,-face.dot(upv)).normalize(); ax.crossVectors(face,upv).normalize().multiplyScalar(sF);
     const neck=joints[J.neck].copy(hips).addScaledVector(upv,NK);
@@ -227,8 +231,8 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
     const free=lf?0:1, sw=k=>cl(-foot[k].x/L0*(1.0+.7*run),-1,1)*mv; // ręka wolna macha, prawa trzyma deskę
     const F0=[J.shF,J.haF,J.elF,1],B0=[J.shB,J.haB,J.elB,-1], fr=free===0?F0:B0, bo=free===0?B0:F0;
     arm(...fr,.06+sw(free)*.62+.55*up,.12+.05*run+.5*up,.28+1.15*run+.3*up); arm(...bo,.04+sw(1-free)*.16,.20,.62);
-    // deska: blat pionowo przy biodrze, nos w przód i lekko w górę
-    const hd=joints[bo[1]]; bx.copy(D).multiplyScalar(.97).addScaledVector(UP,.20+.05*Math.sin(w.ph*Math.PI*4)*mv).normalize(); by.copy(RT).multiplyScalar(-1).addScaledVector(UP,.10); by.addScaledVector(bx,-by.dot(bx)).normalize(); bz.crossVectors(bx,by); board.q.setFromRotationMatrix(bm.makeBasis(bx,by,bz)); board.pos.copy(hd).addScaledVector(UP,.075).addScaledVector(D,.03).addScaledVector(RT,.035); board.tilt=0;
+    // deska: blat pionowo przy biodrze, nos w przód i lekko w górę, a przy ścianie wyżej, żeby w nią nie wszedł
+    const hd=joints[bo[1]]; let fr2=.5; for(let d=.1;d<.5;d+=.05)if(World.ground(S.u+D.x*d+RT.x*.25,S.v-D.z*d-RT.z*.25)>S.h+.6){fr2=d-.05;break;} const nose=ease('ns',Math.acos(cl(fr2/.45,.3,1)),9,dt,sn); bx.copy(D).multiplyScalar(Math.cos(nose)).addScaledVector(UP,Math.sin(nose)+.20+.05*Math.sin(w.ph*Math.PI*4)*mv).normalize(); by.copy(RT).multiplyScalar(-1).addScaledVector(UP,.10); by.addScaledVector(bx,-by.dot(bx)).normalize(); bz.crossVectors(bx,by); board.q.setFromRotationMatrix(bm.makeBasis(bx,by,bz)); board.pos.copy(hd).addScaledVector(UP,.075).addScaledVector(D,.03).addScaledVector(RT,.035); board.tilt=0;
     // głowa: przed siebie, na postoju rozgląda się
     tmp.copy(D).addScaledVector(UP,-.10).addScaledVector(RT,(1-mv)*.35*Math.sin(T*.45)).normalize(); look3.lerp(tmp,sn?1:1-Math.exp(-dt*7)).normalize(); joints[J.head].copy(neck).addScaledVector(tmp.copy(upv).addScaledVector(UP,.8).normalize(),.172).addScaledVector(face,.022);
     // nogi

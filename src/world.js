@@ -175,11 +175,22 @@ const World = (() => {
   box(14.4,-42,14.8,-38, H1+0.45, {mat:'wood',grind:true});
 
   // ── skateshop w kontenerze i przystanek: tu tylko podłoga i niewidoczne ściany do kolizji, wygląd jest w scene.js ──
-  const SHOP={u0:-6.6,u1:-.6,v0:22.7,v1:26.3,h:H1,H:2.7,d0:-4.7,d1:-3.1}, STOP={u:-44.0,v0:6.1,v1:10.9};
-  box(SHOP.u0,21.2,SHOP.u1,SHOP.v1, H1, {mat:'concrete'});
-  { const w=.1, t=H1+6, N={mat:'shop', hidden:true}, q=SHOP; box(q.u0,q.v1-w,q.u1,q.v1,t,N); box(q.u0,q.v0,q.u0+w,q.v1,t,N); box(q.u1-w,q.v0,q.u1,q.v1,t,N); box(q.u0,q.v0,q.d0,q.v0+w,t,N); box(q.d1,q.v0,q.u1,q.v0+w,t,N);
-    box(-2.2,24.2,-1.5,25.7,H1+1,N); box(-6.5,23.3,-5.9,25.2,H1+1.5,N);      // lada i wieszak
-    const S=STOP; box(S.u,S.v0,S.u+.06,S.v1,2.5,N); box(S.u-1.35,S.v1,S.u,S.v1+.14,2.5,N); box(S.u-.52,S.v0+.6,S.u-.12,S.v1-1.0,.46,N); }
+  // Sklep stoi na trawie, odsunięty od placu i skręcony (położenie policzone ze zdjęcia właściciela projektu). Wymiary SHOP są w układzie sklepu, at() zamienia je na plac, loc() odwrotnie.
+  const SHOP={u0:-6.6,u1:-.6,v0:22.7,v1:26.3,h:H1,H:2.7,d0:-4.7,d1:-3.1,rot:20*Math.PI/180,pu:-4.3,pv:27.3}, STOP={u:-44.0,v0:6.1,v1:10.9};
+  { const c=Math.cos(SHOP.rot),s=Math.sin(SHOP.rot),q=SHOP; q.at=(u,v)=>[q.pu+(u-q.u1)*c-(v-q.v0)*s,q.pv+(u-q.u1)*s+(v-q.v0)*c]; q.loc=(u,v)=>[q.u1+(u-q.pu)*c+(v-q.pv)*s,q.v0-(u-q.pu)*s+(v-q.pv)*c]; }
+  const inS=(u0,v0,u1,v1,top,o)=>prism(rect(u0,v0,u1,v1).map(p=>SHOP.at(...p)),top,o);
+  // betonowa opaska wzdłuż witryny i chodnik do placu
+  inS(SHOP.u0,SHOP.v0-1.2,SHOP.u1+1.3,SHOP.v0+1.6, H1, C); inS(SHOP.u0,SHOP.v0+1.6,SHOP.u1,SHOP.v1, H1, C);
+  prism([SHOP.at(SHOP.u1+1.3,SHOP.v0+.1),[-1.4,28.75],[2.1,28.8],[3.7,29.4],[3.1,30.0],[-1.6,30.1],SHOP.at(SHOP.u1+1.3,SHOP.v0+1.6)], H1, C);
+  // ciemniejszy krawężnik po łuku, niski murek na skraju placu
+  wall([[-3.2,21.2,H1+.004],[-.3,21.2,H1+.004],[.35,21.6,H1+.004],[.8,22.3,H1+.004],[.7,24,H1+.004],[.6,25.8,H1+.004],[.8,27.8,H1+.004],[2.1,28.8,H1+.004]],-.22,{mat:'concreteDark'});
+  wall([[1.12,23.9,H1+.42],[1.0,25.1,H1+.42],[.98,26.3,H1+.42],[1.1,27.5,H1+.42]],.6,{mat:'concreteDark', side:'graniteD', grind:true});
+  // skrzynka elektryczna, kosz i pień drzewa: tu tylko kolizja
+  const YARD={box:[-.95,20.25,.2,20.62,1.1], bin:[.15,21.75], tree:[-3.2,23.5]};
+  { const N={mat:'shop', hidden:true}, [a,b,c,d,h]=YARD.box, k=YARD.bin, t=YARD.tree; inS(a,b,c,d,H1+h,N); inS(k[0]-.2,k[1]-.2,k[0]+.2,k[1]+.2,H1+.85,N); box(t[0]-.25,t[1]-.25,t[0]+.25,t[1]+.25,H1+2.2,N); }
+  { const w=.1, t=H1+6, N={mat:'shop', hidden:true}, q=SHOP, box=inS; box(q.u0,q.v1-w,q.u1,q.v1,t,N); box(q.u0,q.v0,q.u0+w,q.v1,t,N); box(q.u1-w,q.v0,q.u1,q.v1,t,N); box(q.u0,q.v0,q.d0,q.v0+w,t,N); box(q.d1,q.v0,q.u1,q.v0+w,t,N);
+    box(-2.2,24.2,-1.5,25.7,H1+1,N); box(-6.5,23.3,-5.9,25.2,H1+1.5,N); }     // lada i wieszak
+  { const N={mat:'shop', hidden:true}, S=STOP; box(S.u,S.v0,S.u+.06,S.v1,2.5,N); box(S.u-1.35,S.v1,S.u,S.v1+.14,2.5,N); box(S.u-.52,S.v0+.6,S.u-.12,S.v1-1.0,.46,N); }
 
   // ── poręcze: a, b = [u, v, h] ──
   const rail=(a,b,legs,sq)=>rails.push({a,b,legs,sq});   // sq: bok przekroju kwadratowego
@@ -197,7 +208,7 @@ const World = (() => {
   const topAt=(p,u,v)=>p.fn?p.fn(u,v):p.pl[0]*u+p.pl[1]*v+p.pl[2];
   const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
   function grass(u,v){
-    const s=ss(-26,-35,v)*(HC-0.03), n=ss(12,21,v)*ss(-37,-24,u)*(H1-0.05);
+    const s=ss(-26,-35,v)*(HC-0.03), n=ss(12,21,v)*ss(-37,-24,u)*H1;
     const e=ss(-8,4,u)*(H1-0.03)*Math.max(ss(-50,-57,v),ss(17,24,v),ss(8.5,11,u)) - 0.22*Math.max(0,u-15);
     let h=Math.max(s,n,e); if(u>15) h=e; 
     if(u<-33) h+=-.55*ss(-33,-34.6,u)*Math.min(1,Math.max(0,(u+41.5)/3.6))*Math.min(1,Math.max(0,(4.6-Math.abs(v+7.75))/1.6));   // skarpa przy dojściu od ulicy
@@ -229,6 +240,6 @@ const World = (() => {
     for(const e of edges){ e.next=e.prev=null; for(const f of edges){ if(f===e) continue; if(e.d[0]*f.d[0]+e.d[1]*f.d[1]<.8) continue; if(near(e.b,f.a)) e.next=f; if(near(e.a,f.b)) e.prev=f; } }
   }
   buildEdges();
-  return {H1,HC,HM,HP,prisms,rails,edges,ground,grass,topAt,inPoly,nearestEdgeNormal,SHOP,STOP,spawn:{u:-25,v:-7.8,yaw:0}};
+  return {H1,HC,HM,HP,prisms,rails,edges,ground,grass,topAt,inPoly,nearestEdgeNormal,SHOP,STOP,YARD,spawn:{u:-25,v:-7.8,yaw:0}};
 })();
 if (typeof module!=='undefined') module.exports=World;

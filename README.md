@@ -2,7 +2,7 @@
 
 Gra deskorolkowa 3D w przeglądarce. Jedna mapa: plac przy Pomniku Trudu Górniczego w Katowicach. Sterowanie i triki są wzorowane na Session: Skate Sim i Skate XL, każda gałka pada to jedna stopa. Grać można tylko padem.
 
-Aktualna wersja: **15**.
+Aktualna wersja: **16**.
 
 ![Podgląd ruchu postaci z wersji 9](podglad/podglad-v9.jpg)
 
@@ -24,6 +24,7 @@ Na Windows: `py build.py`. Powstaje jeden plik `dist/ptg-skate.html` (ok. 17 MB)
 | `src/tricks.js` | Lista 110 trików: opis i ruch gałek w czasie. |
 | `src/skater.js` | Postać i deska: ustawienie ciała, stopy, ręce, wygląd do wyboru. |
 | `src/world.js` | Kształt placu: murki, schody, banki, rurki, wysokość terenu. |
+| `src/bus.js` | Rozkład jazdy przystanku Osiedle Paderewskiego Pomnik. Dane wpisuje `tools/rozklad.py`. |
 | `src/scene.js` | Wygląd placu i otoczenia. |
 | `src/gfx.js` | Materiały, cienie, odbicia, jakość obrazu. |
 | `src/pad.js` | Rozpoznawanie padów i przycisków. |
