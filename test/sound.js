@@ -1,3 +1,47 @@
+// node test/sound.js --seams: sam przebieg stuknięć, bez Chrome i urządzenia audio.
+function testSeams(){
+  const assert=require('node:assert/strict'), vm=require('node:vm');
+  const World=require('../src/world.js');
+  const source=require('node:fs').readFileSync(require.resolve('../src/audio.js'),'utf8');
+  const Sound=vm.runInNewContext(source+'\nSound',{World});
+  function ride({fps=60,s=3,d=0,mode='ground',start=-26.1,v=-7.8,yaw=0,slide=0,on=true}={}){
+    const hits=[];
+    Sound.reset();
+    for(let i=0;i<=fps;i++){
+      const u=start+Math.cos(yaw)*s*i/fps, y=v+Math.sin(yaw)*s*i/fps;
+      const q=Sound.state({u,v:y,s,vu:s,vv:0,yaw,mode,man:d?{d}:null,slide});
+      Sound.seams(q,1/fps,on,(name,g,opt)=>{
+        assert.equal(name,'joint');
+        assert(g>0&&g<.65&&opt.at>=0&&opt.at<=1/fps+1e-10);
+        hits.push({t:(i-1)/fps+opt.at,front:opt.rate>1});
+      });
+    }
+    return hits;
+  }
+  for(const fps of [15,30,60,120]){
+    for(const s of [3,6,9]){
+      const hits=ride({fps,s});
+      assert.equal(hits.length,2*s/.6);
+      const lead=hits.filter(h=>h.front), rear=hits.filter(h=>!h.front);
+      assert(Math.abs(lead[0].t-(.3-.20801)/s)<1e-7);
+      for(let i=0;i<lead.length;i++)assert(Math.abs(rear[i].t-lead[i].t-.41602/s)<1e-7);
+    }
+    assert.equal(ride({fps,yaw:Math.PI}).length,10);
+    assert.equal(ride({fps,s:12}).length,40);
+  }
+  for(const d of [1,-1]){
+    const hits=ride({d});assert.equal(hits.length,5);assert(hits.every(h=>h.front===(d<0)));
+  }
+  for(const opt of [{mode:'air'},{mode:'walk'},{on:false},{s:0},{s:.2},{slide:1},{start:-39,v:3}])
+    assert.equal(ride(opt).length,0);
+  assert(ride({yaw:.49}).length>10);
+  const none=()=>assert.fail('Stuk po przeskoku pozycji');
+  for(const [u,on,ev] of [[-25,true,[]],[-18,true,[]],[-17.9,false,[]],[-17.8,true,[]],[-17.7,true,[{t:'respawn'}]],[-17.6,true,[]]])
+    Sound.seams({u,v:-7.8,s:6,yaw:0,m:'ground',ev},1/60,on,none);
+  console.log('Fugi OK: czas obu osi, 15–120 FPS, skos, manuale, powietrze, pauza, powrót do znacznika.');
+}
+if(process.argv[2]==='--seams'){testSeams();return;}
+
 // node test/sound.js [katalog na wav]: 1) czy start samym padem pokazuje prośbę o dotknięcie i czy kliknięcie włącza dźwięk, 2) przejazdy zapisane do wav, poziomy i przesterowanie.
 const {chromium}=require('./env.js'),fs=require('fs'); const dir=process.argv[2]||`${require("./env.js").ROOT}/out/snd`; fs.mkdirSync(dir,{recursive:true});
 (async()=>{ const b=await chromium.launch({executablePath:require('./env.js').CHROME,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']});
