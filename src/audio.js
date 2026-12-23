@@ -48,7 +48,7 @@ const Sound=(()=>{
   function shot(name,g=1,o={}){
     const L=bank[name]; if(!ready||!L||!L.length||!live())return; let i=Math.random()*L.length|0; if(L.length>1&&i===last[name])i=(i+1)%L.length; last[name]=i;
     const s=c.createBufferSource(); s.buffer=L[i]; s.playbackRate.value=(o.rate||1)*rnd(.95,1.06); let to=gain(g*rnd(.9,1.08),out); if(name!=='joint')to.connect(wet);
-    if(o.lp)to=filt('lowpass',o.lp,.5,to); if(o.hp)to=filt('highpass',o.hp,.5,to); s.connect(to); s.start(c.currentTime+(o.at||0),L[i].on);
+    if(o.lp)to=filt('lowpass',o.lp,.5,to); if(o.hp)to=filt('highpass',o.hp,.5,to); s.connect(to); s.start((o.origin??c.currentTime)+(o.at||0),L[i].on);
   }
   function thud(f0,f1,d,v){ if(!ready||!live())return; const t=c.currentTime,o=c.createOscillator(),g=gain(0,out); o.type='sine'; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+d); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(g); o.start(t); o.stop(t+d); }
 
@@ -86,6 +86,8 @@ const Sound=(()=>{
     if(dist<1e-6||dist>Math.min(1.8,.025+1.6*dt*Math.max(p.s,q.s)))return;
     const c0=Math.cos(p.yaw),s0=Math.sin(p.yaw),c1=Math.cos(q.yaw),s1=Math.sin(q.yaw);
     if(c0*c1+s0*s1<.76)return;
+    // Jeden odczyt zegara na wszystkie koła. Łączymy tylko kontakt w tej samej próbce.
+    const origin=c?.currentTime, rate=c?.sampleRate||48000;
     for(const end of [1,-1]){
       // d=1 oznacza manual na tylnej osi, d=-1 nose manual.
       if(p.man===end||q.man===end)continue;
@@ -108,11 +110,11 @@ const Sound=(()=>{
       hits.sort((a,b)=>a.t-b.t);
       for(let i=0;i<hits.length;){
         const hit=hits[i++]; let pair=false;
-        while(i<hits.length&&(hits[i].t-hit.t)*dt<.009){
+        while(i<hits.length&&Math.round(hits[i].t*dt*rate)===Math.round(hit.t*dt*rate)){
           hit.force=Math.max(hit.force,hits[i++].force); pair=true;
         }
         const level=(hit.tile ? .415 : .20)*hit.force*(pair?1:.60);
-        play('joint',level,{at:hit.t*dt,rate:(end>0?1.06:.93)*(.96+.012*Math.min(q.s,8)),lp:3200+Math.min(q.s,10)*650});
+        play('joint',level,{origin,at:hit.t*dt,rate:(end>0?1.06:.93)*(.96+.012*Math.min(q.s,8)),lp:3200+Math.min(q.s,10)*650});
       }
     }
   }

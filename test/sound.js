@@ -34,7 +34,39 @@ function testSeams(){
   }
   for(const opt of [{mode:'air'},{mode:'walk'},{on:false},{s:0},{s:.2},{slide:1},{start:-39,v:3}])
     assert.equal(ride(opt).length,0);
-  assert(ride({yaw:.49}).length>10);
+  // Jedna pionowa fuga x = -24. Punkt środkowy deski przecina ją w połowie próby.
+  // W tym oknie żadne z kół nie przekracza poziomej fugi.
+  function oneJoint(degrees,steps,manual=0,speed=4){
+    Sound.reset();
+    const yaw=degrees*Math.PI/180, hits=[], mid=steps.reduce((a,b)=>a+b)/2;
+    let elapsed=0;
+    for(const dt of [0,...steps]){
+      const along=(elapsed+dt-mid)*speed;
+      const q=Sound.state({u:-24+along*Math.cos(yaw),v:-7.5+along*Math.sin(yaw),
+        yaw,mode:'ground',s:speed,man:manual?{d:manual}:null});
+      Sound.seams(q,dt,true,(_,g,opt)=>hits.push(elapsed+opt.at));
+      elapsed+=dt;
+    }
+    const expected=[];
+    for(const axle of [1,-1]){
+      if(axle===manual)continue;
+      const center=mid-axle*.20801/speed;
+      const half=.078*Math.abs(Math.tan(yaw))/speed;
+      if(degrees===0)expected.push(center);
+      else expected.push(center-half,center+half);
+    }
+    hits.sort((a,b)=>a-b);
+    assert.equal(hits.length,expected.length,'kąt '+degrees+'°, krok '+steps[0]);
+    expected.forEach((t,i)=>assert(Math.abs(t-hits[i])<1e-7,'czas koła '+i));
+  }
+  for(const fps of [15,30,60,120]){
+    const steps=Array(fps*2/15).fill(1/fps);
+    for(const angle of [0,7.5,-7.5,22.5,-22.5])oneJoint(angle,steps);
+    for(const manual of [1,-1])oneJoint(22.5,steps,manual);
+  }
+  oneJoint(7.5,[.012,.013,.024,.016,.034,.014,2/15-.113]);
+  oneJoint(22.5,Array(16).fill(1/60),0,2);
+
   const none=()=>assert.fail('Stuk po przeskoku pozycji');
   for(const [u,on,ev] of [[-25,true,[]],[-18,true,[]],[-17.9,false,[]],[-17.8,true,[]],[-17.7,true,[{t:'respawn'}]],[-17.6,true,[]]])
     Sound.seams({u,v:-7.8,s:6,yaw:0,m:'ground',ev},1/60,on,none);
