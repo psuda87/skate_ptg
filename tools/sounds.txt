@@ -40,3 +40,6 @@ https://freesound.org/s/464118/ | Dropping | takeabeat | boom-c1
 https://freesound.org/s/740121/ | skateboard drop 1 | FOSSarts | on-b
 https://freesound.org/s/154858/ | traffic ambience.wav | pawsound | traffic-154858
 https://freesound.org/s/154835/ | Bird song City Park.wav | pawsound | bird-song-city-park-154835
+
+Kroki PTG (osobne źródło, poza powyższą listą CC0)
+snd_step0.mp3 – snd_step4.mp3 | oryginalny efekt butów z gumową podeszwą na betonie, wygenerowany w Sound na potrzeby PTG. Pięć wycięć, mono, pasmo 70–10500 Hz, wyrównanie poziomów i wygaszenie końcówek. Bez próbek z Session.

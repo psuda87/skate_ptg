@@ -72,7 +72,30 @@ function testSeams(){
     Sound.seams({u,v:-7.8,s:6,yaw:0,m:'ground',ev},1/60,on,none);
   console.log('Fugi OK: czas obu osi, 15–120 FPS, skos, manuale, powietrze, pauza, powrót do znacznika.');
 }
-if(process.argv[2]==='--seams'){testSeams();return;}
+function testContacts(){
+  const assert=require('node:assert/strict'), vm=require('node:vm');
+  const source=require('node:fs').readFileSync(require.resolve('../src/audio.js'),'utf8');
+  const Sound=vm.runInNewContext(source+'\nSound');
+  function contact(e,q={}){
+    const hits=[];
+    Sound.event(e,{m:'walk',mat:'tile',s:1.65,...q},(name,g,opt={})=>hits.push({name,g,...opt}));
+    return hits;
+  }
+  const push={t:'push'}, step={t:'step'}, land={t:'land',v:3.5,clean:true};
+  const walk=contact(push), run=contact(step,{s:4.4}), grass=contact(step,{mat:'soft'});
+  assert.deepEqual(walk,contact(step));
+  assert.deepEqual(walk.map(h=>h.name),['step']);
+  assert(run[0].g>walk[0].g && grass[0].g<walk[0].g && grass[0].lp<walk[0].lp);
+  assert.deepEqual(contact({...land,foot:true}).map(h=>h.name),['step']);
+  assert.deepEqual(contact(push,{m:'ground'}).map(h=>h.name),['push']);
+  for(const wood of [false,true]){
+    const h=contact(land,{m:'ground',wood});
+    assert.deepEqual(h.map(x=>x.name),[wood?'landw':'land','low']);
+    assert(h.every(x=>!x.at),'Fuga wyłącznie po kontakcie kół z łączeniem');
+  }
+  console.log('Kontakty OK: marsz, bieg, trawa, lądowanie pieszo, odpychanie i lądowania deski.');
+}
+if(process.argv[2]==='--seams'){testSeams();testContacts();return;}
 
 // node test/sound.js [katalog na wav]: 1) czy start samym padem pokazuje prośbę o dotknięcie i czy kliknięcie włącza dźwięk, 2) przejazdy zapisane do wav, poziomy i przesterowanie.
 const {chromium}=require('./env.js'),fs=require('fs'); const dir=process.argv[2]||`${require("./env.js").ROOT}/out/snd`; fs.mkdirSync(dir,{recursive:true});
