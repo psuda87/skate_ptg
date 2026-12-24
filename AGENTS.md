@@ -54,9 +54,8 @@ Jeśli zadanie wymaga zmiany w pliku drugiej strony (na przykład nowego zdarzen
 - Skateshop i przystanek: niewidoczne ściany do kolizji są w `src/world.js` (`SHOP`, `STOP`), wygląd w `src/scene.js` (`shop`, `busStop`). Sklep jest obrócony: `SHOP.at(u, v)` zamienia układ sklepu na plac, `SHOP.loc(u, v)` odwrotnie. Otoczenie sklepu: `YARD` i `yard`.
 - Rozkład jazdy (`src/bus.js`) obejmuje dni od 2026-12-23 do 2027-01-12. Nowy okres: zapisz strony z rj.transportgzm.pl i uruchom `tools/rozklad.py`.
 - Zejście ze slajdu: L2 obraca deskę w lewo, R2 w prawo, już na przeszkodzie i jeszcze w locie. Bez spustu deska spada bokiem, a powyżej 2,3 m/s kończy się to upadkiem. Wybicie bez spustu prostuje deskę. Sprawdza to `node test/zejscia.js`.
-- Chodzenie wysyła zdarzenia `step` (`v` to prędkość) i `land` z `foot: true`. Do czasu nagrań kroków `src/main.js` zamienia `step` na `push`.
+- Chodzenie wysyła zdarzenia `step` (`v` to prędkość) i `land` z `foot: true`. Oba mają własne dźwięki butów w `src/audio.js`.
 - Sklep nazywa się KORPOW. Logo to `assets/korpow.webp` (maska ze strony sklepu). Karta z linkiem: `card` i `openK` w `src/main.js`. Przeglądarka nie uznaje przycisku pada za kliknięcie, dlatego link trzeba kliknąć albo dotknąć.
-- Kroki wysyłają zdarzenie `step`, które `src/main.js` zamienia na dźwięk `push`. Osobny dźwięk kroków jest do zrobienia po stronie dźwięków.
 
 ## Deska i miejsce przy murkach
 - Kształt blatu (obrys, podgięcia, wklęśnięcie) jest liczony w `src/deck.js` z wymiarów prawdziwego blatu 8,5 cala. Stopy, kolizje z rurkami i deski w sklepie biorą kształt stamtąd. `src/board.js` to same trucki i kółka.

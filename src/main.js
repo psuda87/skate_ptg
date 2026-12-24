@@ -151,7 +151,7 @@ Assets.load(p=>{const m=document.getElementById('padmsg');if(m)m.textContent='Wc
   let marker=null, nameT=0; const mk=new THREE.Mesh(new THREE.RingGeometry(.22,.3,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xd8321f,transparent:true,opacity:.85})); mk.visible=false; mk.userData.dyn=1; scene.add(mk);
   function respawn(p){ p=Object.assign({},p,{stance:cfg.goofy?-1:1}); const t=S.time; S.safe=null; Phys.reset(p); S.time=t; bailed=false; Phys.drain(); $('bail').hidden=true; Skater.pose(S,inp,1); camera(1,true); }
   let bailed=false;
-  function onEvents(){ for(const e of Phys.drain()){ if(e.t==='step')e.t='push'; if(e.t!=='trick'){ sndEv.push(e); recEv.push(e); } lessonEv(e); if(e.t==='trick')bookEv(e.name);
+  function onEvents(){ for(const e of Phys.drain()){ if(e.t!=='trick'){ sndEv.push(e); recEv.push(e); } lessonEv(e); if(e.t==='trick')bookEv(e.name);
       if(e.t==='trick'){ $('trick').textContent=e.name; $('line').textContent=e.combo.length>1?e.combo.join('  +  '):''; $('hud').classList.add('show'); nameT=2.6; }
       else if(e.t==='pop'){ buzz(.5,.2,45); } 
       else if(e.t==='land'){ const v=Math.min(1,e.v/6); shake=Math.max(shake,v); buzz(.3,.3+v*.6,90); if(!e.clean&&nameT>0) $('line').textContent=($('line').textContent?$('line').textContent+'  ·  ':'')+'krzywe lądowanie'; }
