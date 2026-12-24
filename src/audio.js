@@ -1,10 +1,10 @@
-// Dźwięk: prawdziwe nagrania deskorolki (CC0, lista w tools/sounds.txt) sterowane stanem fizyki.
+// Dźwięk: nagrania deskorolki CC0 i osobne próbki kroków (tools/sounds.txt) sterowane stanem fizyki.
 // Pętle (toczenie, grind, slajd, powerslide, kółka w locie, tło) grają cały czas i zmienia się ich głośność, wysokość i barwa. Uderzenia losują jedną z kilku próbek.
 const Sound=(()=>{
   const PAD=.12;                         // zapas dźwięku przed i za pętlą w pliku mp3
   const LOOPS={roll:1,rollfast:1,rollrough:1,rollwood:1,grindm:1,grindc:1,slidem:1,slidec:1,cess:1,spin:1,city:1,birds:1};
   const clamp=(x,a,b)=>x<a?a:x>b?b:x, rnd=(a,b)=>a+Math.random()*(b-a);
-  let c=null,off=false,out,amb,wet,noise,ring,ready=false,vol=1,ambVol=1;
+  let c=null,off=false,out,amb,noise,ring,ready=false,vol=1,ambVol=1;
   const buf={}, bank={}, last={}, bed={}; let lfo=1,lfoT=0,lfoG=1, was={}, spinV=0, birdT=6;
 
   const live=()=>off||c.state==='running';
@@ -23,19 +23,39 @@ const Sound=(()=>{
     guard.curve=curve; comp.connect(guard).connect(c.destination);
     out=gain(vol,comp); amb=gain(ambVol,out);
     const n=c.sampleRate; noise=c.createBuffer(1,n*2,n); { const d=noise.getChannelData(0); for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1; }
-    // odbicie od placu: kilka wczesnych odbić i krótki ogon
-    const ir=c.createBuffer(2,n*.7|0,n); for(let k=0;k<2;k++){ const d=ir.getChannelData(k); let y=0; for(let i=0;i<d.length;i++){ const t=i/n; y+=((Math.random()*2-1)*Math.exp(-t*9)*.22-y)*.45; d[i]=t>.018?y:0; } for(const [t,g] of [[.021+k*.004,.5],[.037-k*.003,.34],[.061+k*.006,.22],[.098,.13]]) d[t*n|0]+=g; }
-    wet=c.createConvolver(); wet.normalize=false; wet.buffer=ir; wet.connect(gain(.16,out));
     // rurka dzwoni na swoich częstotliwościach, także chwilę po zejściu
     ring=gain(0); for(const [f,q,g] of [[392,26,.9],[1065,34,.7],[2090,40,.5],[3420,44,.32]]) ring.connect(filt('bandpass',f,q,gain(g*2.2,out)));
   }
   function mkBed(k,to,src){ const s=c.createBufferSource(); s.buffer=src||buf[k]; s.loop=true; if(!src){ s.loopStart=PAD; s.loopEnd=s.buffer.duration-PAD; } const lp=filt('lowpass',18000,.4), g=gain(0,to); s.connect(lp).connect(g); s.start(0,src?0:PAD+Math.random()*(s.buffer.duration-PAD*2.5)); return bed[k]={s,lp,g,k}; }
   function set(k,g,rate,lp,tau=.03){ const b=bed[k]; if(!b)return; const t=c.currentTime; b.g.gain.setTargetAtTime(g,t,tau); if(rate)b.s.playbackRate.setTargetAtTime(rate,t,.05); if(lp)b.lp.frequency.setTargetAtTime(lp,t,.05); }
 
+  // Zachowaj atak nagrania, wygaszając wtórne uderzenia i odbicia tylko raz przy dekodowaniu.
+  // Czasy w ms względem pierwszego kontaktu. Nie zmieniamy pętli ani próbek fug.
+  const tails={pop:[34,112],popw:[38,122],land:[45,118],landw:[45,132],catch:[23,61],low:[65,160]};
+  function addShot(n,b){
+    const group=n.replace(/\d+$/,''), d=b.getChannelData(0), rate=b.sampleRate;
+    // W pop3 pomiń cichy stuk ok. 70 ms przed właściwym uderzeniem ogona.
+    const threshold=n==='pop3' ? .19 : .06;
+    let i=0;
+    while(i<d.length&&Math.abs(d[i])<threshold)i++;
+    if(i===d.length)i=0;
+    b.on=Math.max(0,i/rate-.0015);
+    const tail=tails[group];
+    if(tail){
+      const start=i+Math.round(tail[0]*rate/1000), len=Math.round((tail[1]-tail[0])*rate/1000);
+      for(let k=0;k<b.numberOfChannels;k++){
+        const a=b.getChannelData(k);
+        for(let j=start;j<a.length;j++)a[j]*=Math.max(0,1-(j-start)/len)**2;
+      }
+    }
+    (bank[group]||=[]).push(b);
+  }
+
   async function load(){
     const names=Object.keys(ASSETS).filter(k=>/^snd_/.test(k));
     await Promise.all(names.map(async k=>{ const n=k.slice(4); try{ buf[n]=await decode(c,ASSETS[k]); }catch(e){ return; } if(LOOPS[n])return;
-      const d=buf[n].getChannelData(0); let i=0; while(i<d.length&&Math.abs(d[i])<.06)i++; buf[n].on=Math.max(0,i/buf[n].sampleRate-.0015); (bank[n.replace(/\d+$/,'')]||=[]).push(buf[n]); }));   // on: cisza dodana przez mp3
+      addShot(n,buf[n]);
+    }));
     bank.joint=bank.seam ? bank.seam.map(makeJoint) : [makeJoint(c.createBuffer(1,1,c.sampleRate))];
     for(const k in LOOPS) if(buf[k]&&k!=='city'&&k!=='birds') mkBed(k,out);
     mkBed('wind',out,noise); mkBed('shoe',out,noise);
@@ -47,7 +67,7 @@ const Sound=(()=>{
 
   function shot(name,g=1,o={}){
     const L=bank[name]; if(!ready||!L||!L.length||!live())return; let i=Math.random()*L.length|0; if(L.length>1&&i===last[name])i=(i+1)%L.length; last[name]=i;
-    const s=c.createBufferSource(); s.buffer=L[i]; s.playbackRate.value=(o.rate||1)*rnd(.95,1.06); let to=gain(g*rnd(.9,1.08),out); if(name!=='joint')to.connect(wet);
+    const s=c.createBufferSource(); s.buffer=L[i]; s.playbackRate.value=(o.rate||1)*rnd(.95,1.06); let to=gain(g*rnd(.9,1.08),out);
     if(o.lp)to=filt('lowpass',o.lp,.5,to); if(o.hp)to=filt('highpass',o.hp,.5,to); s.connect(to); s.start((o.origin??c.currentTime)+(o.at||0),L[i].on);
   }
   function thud(f0,f1,d,v){ if(!ready||!live())return; const t=c.currentTime,o=c.createOscillator(),g=gain(0,out); o.type='sine'; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+d); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(g); o.start(t); o.stop(t+d); }
@@ -158,21 +178,30 @@ const Sound=(()=>{
     if(on) for(const e of q.ev) event(e,q); was=q;
   }
 
-  function event(e,q){
+  function event(e,q,play=shot){
     const wood=q.wood, soft=q.mat==='soft', v=e.v||0;
-    if(e.t==='pop'){ const g=.62+.1*clamp(v,0,4); shot(wood?'popw':'pop',g); if(was.m==='grind')shot(was.rail?'offm':'offc',.55); }
-    else if(e.t==='catch')shot('catch',.3,{hp:260,rate:1.12});
-    else if(e.t==='late')shot('catch',.42,{rate:1.25,hp:300});
-    else if(e.t==='land'){ const k=clamp(v/5.5,.12,1.1); if(soft){ shot('low',.5*k+.15,{lp:700}); thud(95,45,.13,.28*k); } else { shot(wood?'landw':'land',.42+.55*k,{rate:1.04-.1*k}); shot('low',.55*k*k,{lp:900}); if(!e.clean)shot('skid',.3*k+.1); shot('seam',.35*k,{at:.035+.02*Math.random(),rate:.9}); } }
-    else if(e.t==='push')shot('push',soft?.2:.42+.02*q.s,{rate:.96});
-    else if(e.t==='grind'){ if(e.rail||e.mat==='red'){ shot('onm',.72); } else shot('onc',.8,wood?{lp:2600,rate:.85}:{}); }
-    else if(e.t==='exit')shot(was.rail?'offm':'offc',.5);
-    else if(e.t==='bump')shot('bump',.55+.08*clamp(v,0,4));
-    else if(e.t==='slide'&&q.m!=='air')shot('skid',clamp(.12+q.s*.06,0,.5));
-    else if(e.t==='scrape')shot('onc',.35,{hp:400});
-    else if(e.t==='bail'){ shot('bail',.9); shot('low',.6,{lp:500,at:.05}); thud(110,40,.24,.55); shot('drop',.35,{at:rnd(.28,.42),rate:1.1}); }
-    else if(e.t==='respawn')shot('drop',.3);
-    else if(e.t==='mark')shot('catch',.35,{rate:1.6,hp:500});
+    // main.js zamienia step na push także w zapisie powtórki. Odpychanie na desce zostaje osobno.
+    if(e.t==='step'||(e.t==='push'&&q.m==='walk')||(e.t==='land'&&e.foot)){
+      const down=e.t==='land', speed=clamp((down?q.s:v||q.s)/4.4,0,1);
+      const level=down ? .53+.19*clamp(v/4,0,1) : .28+.245*speed;
+      play('step',level*(soft ? .67 : 1),{
+        rate:down ? .86 : .91+.14*speed, lp:soft ? 1450 : wood ? 3500 : 4700+speed*2300, hp:55
+      });
+      return;
+    }
+    if(e.t==='pop'){ const g=.62+.1*clamp(v,0,4); play(wood?'popw':'pop',g); if(was.m==='grind')play(was.rail?'offm':'offc',.55); }
+    else if(e.t==='catch')play('catch',.22,{hp:260,rate:1.12});
+    else if(e.t==='late')play('catch',.42,{rate:1.25,hp:300});
+    else if(e.t==='land'){ const k=clamp(v/5.5,.12,1.1); if(soft){ play('low',.5*k+.15,{lp:700}); thud(95,45,.13,.28*k); } else { play(wood?'landw':'land',.42+.55*k,{rate:1.04-.1*k}); play('low',.42*k*k,{lp:650}); if(!e.clean)play('skid',.3*k+.1); } }
+    else if(e.t==='push')play('push',soft?.2:.42+.02*q.s,{rate:.96});
+    else if(e.t==='grind'){ if(e.rail||e.mat==='red'){ play('onm',.72); } else play('onc',.8,wood?{lp:2600,rate:.85}:{}); }
+    else if(e.t==='exit')play(was.rail?'offm':'offc',.5);
+    else if(e.t==='bump')play('bump',.55+.08*clamp(v,0,4));
+    else if(e.t==='slide'&&q.m!=='air')play('skid',clamp(.12+q.s*.06,0,.5));
+    else if(e.t==='scrape')play('onc',.35,{hp:400});
+    else if(e.t==='bail'){ play('bail',.9); play('low',.6,{lp:500,at:.05}); thud(110,40,.24,.55); play('drop',.35,{at:rnd(.28,.42),rate:1.1}); }
+    else if(e.t==='respawn')play('drop',.3);
+    else if(e.t==='mark')play('catch',.35,{rate:1.6,hp:500});
   }
 
   return {
