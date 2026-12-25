@@ -1,6 +1,6 @@
 {
   "name": "skate_ptg",
-  "version": "20.0.0",
+  "version": "21.0.0",
   "private": true,
   "description": "Gra deskorolkowa 3D w przeglądarce: plac przy Pomniku Trudu Górniczego w Katowicach, sterowanie padem.",
   "scripts": {
