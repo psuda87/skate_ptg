@@ -2,7 +2,7 @@
 
 Gra deskorolkowa 3D w przeglądarce. Jedna mapa: plac przy Pomniku Trudu Górniczego w Katowicach. Sterowanie i triki są wzorowane na Session: Skate Sim i Skate XL, każda gałka pada to jedna stopa. Grać można tylko padem.
 
-Aktualna wersja: **19**.
+Aktualna wersja: **20**.
 
 ![Podgląd ruchu postaci z wersji 9](podglad/podglad-v9.jpg)
 

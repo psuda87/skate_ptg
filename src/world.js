@@ -73,15 +73,17 @@ const World = (() => {
   box(1.3,3.2,5.4,12.6, slopeV(3.2,0.01,12.6,H1), C);
 
   // ── zjazdy z tarasu po obu stronach pomnika: długie i łagodne, równo z tarasem u góry ──
-  box(RA,-3.4,RB,12.6, slopeU(RA,0,RB,H1), C);
-  box(RA,-30,RB,-12.6, slopeU(RA,0,RB,H1), C);
+  // przy samym pomniku te same duże płyty co na jego podstawie (look: sam wygląd)
+  const CP={mat:'concrete', look:'plate'};
+  box(RA,-3.4,RB,.35, slopeU(RA,0,RB,H1), CP); box(RA,.35,RB,12.6, slopeU(RA,0,RB,H1), C);
+  box(RA,-30,RB,-16.15, slopeU(RA,0,RB,H1), C); box(RA,-16.15,RB,-12.6, slopeU(RA,0,RB,H1), CP);
   box(RB,-30,14.8,12.6, H1, C);
 
   // ── pomnik: trzy szerokie stopnie i podstawa wystająca lekko ponad taras ──
   box(-2.8,-12.4,1.2,-3.5, 0.17, G);
   box(-1.6,-12.4,1.2,-3.5, 0.34, G);
   box(-0.4,-12.4,1.2,-3.5, 0.51, G);
-  box(1.2,-12.6,11,-3.4, HM, G);
+  box(1.2,-12.6,11,-3.4, HM, {mat:'granite', grind:true, look:'plate'});
   box(3.2,-9.0,4.8,-6.5, HM+2.2, {mat:'monument', hidden:true});
   box(4.7,-10.0,9.1,-5.5, 20, {mat:'monument', hidden:true});
 
@@ -181,7 +183,7 @@ const World = (() => {
 
   // ── skateshop w kontenerze i przystanek: tu tylko podłoga i niewidoczne ściany do kolizji, wygląd jest w scene.js ──
   // Sklep stoi na trawie, odsunięty od placu i skręcony (położenie policzone ze zdjęcia właściciela projektu). Wymiary SHOP są w układzie sklepu, at() zamienia je na plac, loc() odwrotnie.
-  const SHOP={u0:-6.6,u1:-.6,v0:22.7,v1:26.3,h:H1,H:2.7,d0:-4.7,d1:-3.1,rot:20*Math.PI/180,pu:-4.3,pv:27.3}, STOP={u:-44.0,v0:6.1,v1:10.9};
+  const SHOP={u0:-6.6,u1:-.6,v0:22.7,v1:26.3,h:H1,H:2.7,d0:-4.7,d1:-3.1,rot:20*Math.PI/180,pu:-4.3,pv:27.3}, STOP={u:-46.3,v0:6.1,v1:10.9};
   { const c=Math.cos(SHOP.rot),s=Math.sin(SHOP.rot),q=SHOP; q.at=(u,v)=>[q.pu+(u-q.u1)*c-(v-q.v0)*s,q.pv+(u-q.u1)*s+(v-q.v0)*c]; q.loc=(u,v)=>[q.u1+(u-q.pu)*c+(v-q.pv)*s,q.v0-(u-q.pu)*s+(v-q.pv)*c]; }
   const inS=(u0,v0,u1,v1,top,o)=>prism(rect(u0,v0,u1,v1).map(p=>SHOP.at(...p)),top,o);
   // betonowa opaska wzdłuż witryny i chodnik do placu
@@ -212,12 +214,15 @@ const World = (() => {
   function inPoly(p,u,v){ let c=false; for(let i=0,j=p.length-1;i<p.length;j=i++){ const a=p[i],b=p[j]; if((a[1]>v)!==(b[1]>v) && u<(b[0]-a[0])*(v-a[1])/(b[1]-a[1])+a[0]) c=!c; } return c; }
   const topAt=(p,u,v)=>p.fn?p.fn(u,v):p.pl[0]*u+p.pl[1]*v+p.pl[2];
   const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
+  // dalsze otoczenie: skarpa po drugiej stronie ulicy i nasyp drogi szybkiego ruchu na południu, z przejazdem pod wiaduktem
+  const ROAD={v:-104, h:5.2, u0:-72, u1:-46.5};
+  function hill(u,v,h){ const a=3.4*ss(-73,-83,u), k=ss(ROAD.v,ROAD.v-11,v)*Math.max(ss(ROAD.u1,ROAD.u1+4,u),ss(ROAD.u0,ROAD.u0-4,u)); h=Math.max(h,a); return h+(ROAD.h-h)*k; }
   function grass(u,v){
-    const s=ss(-26,-35,v)*(HC-0.03), n=ss(12,21,v)*ss(-37,-24,u)*H1;
+    const s=ss(-26,-35,v)*(HC-0.03)*ss(-40.6,-35.2,u), n=ss(12,21,v)*ss(-37,-24,u)*H1;
     const e=ss(-8,4,u)*(H1-0.03)*Math.max(ss(-50,-57,v),ss(17,24,v),ss(8.5,11,u)) - 0.22*Math.max(0,u-15);
     let h=Math.max(s,n,e); if(u>15) h=e; 
     if(u<-33) h+=-.55*ss(-33,-34.6,u)*Math.min(1,Math.max(0,(u+41.5)/3.6))*Math.min(1,Math.max(0,(4.6-Math.abs(v+7.75))/1.6));   // skarpa przy dojściu od ulicy
-    return Math.max(-3,h-0.03);
+    h=Math.max(-3,h-0.03); return u<-73||v<-103?hill(u,v,h):h;
   }
   function ground(u,v,out){
     let h=-1e9,P=null;
@@ -245,6 +250,6 @@ const World = (() => {
     for(const e of edges){ e.next=e.prev=null; for(const f of edges){ if(f===e) continue; if(e.d[0]*f.d[0]+e.d[1]*f.d[1]<.8) continue; if(near(e.b,f.a)) e.next=f; if(near(e.a,f.b)) e.prev=f; } }
   }
   buildEdges();
-  return {H1,HC,HM,HP,prisms,rails,edges,ground,grass,topAt,inPoly,nearestEdgeNormal,SHOP,STOP,YARD,spawn:{u:-25,v:-7.8,yaw:0}};
+  return {H1,HC,HM,HP,prisms,rails,edges,ground,grass,topAt,inPoly,nearestEdgeNormal,SHOP,STOP,YARD,ROAD,spawn:{u:-25,v:-7.8,yaw:0}};
 })();
 if (typeof module!=='undefined') module.exports=World;

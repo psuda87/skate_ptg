@@ -62,7 +62,15 @@ Jeśli zadanie wymaga zmiany w pliku drugiej strony (na przykład nowego zdarzen
 - Podczas jazdy `sideClear` w `src/physics.js` odsuwa deskę od murka, zanim noga lub blat w niego wejdzie. Cały plac sprawdza `node test/przenikanie.js` (przeglądarka).
 - Ruch nóg przy odpychaniu sprawdza `node test/push.js`. Z nazwą pliku zapisuje klatki do obejrzenia.
 
+## Wygląd placu i otoczenia
+- Płyty placu nie są namalowane w teksturze. `tile_c` i `plate_c` to samo ziarno kamienia (1,2 m na powtórzenie), a podział na płyty, fugi, odcienie i brud liczy shader `SLAB` w `src/gfx.js` (opcja `floor`: `plaza`, `plate`, `wall`).
+- Płyta placu ma 1,00 m (u) na 0,75 m (v), linie są w u = -0,55 + k i v = 12,2 - 0,75k. Rozstaw zmierzony na ortofotomapie. Przy pomniku (u od -3,55, v od -20,1 do 2,45) płyty mają 1,25 na 1,027 m.
+- `look` w `src/world.js` zmienia sam wygląd wierzchu bryły. Fizyka i dźwięk dalej patrzą na `mat`.
+- `bounce` w `Gfx.patch` to światło odbite od placu na bokach murków. Bez niego strona w cieniu jest prawie czarna.
+- Ulica, chodniki, znaki, stojaki, maszty i wiadukt: `ground`, `props` i `viaduct` w `src/scene.js`. Skarpa za ulicą i nasyp na południu są też w fizyce (`hill` w `src/world.js`).
+
 ## Znane braki
+- Stuk kółek na fugach liczy jeszcze stare płyty 60 cm (`spacing` w `src/audio.js`, plik czata).
 - Dźwięki są do poprawy (opinia właściciela z 2026-12-23).
 - Łapanie flipa jak w Session jest na później, a duży panel suwaków fizyki czeka na decyzję właściciela.
 - Shove-ity, slajdy, graby i manuale nie były porównane z nagraniami z Session.

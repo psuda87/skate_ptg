@@ -1,12 +1,34 @@
 // Obraz: wspólne materiały ze skanów, cień całego placu, odbicia w kamieniu, postprodukcja.
 const Gfx = (() => {
   const SUN=new THREE.Vector3(-.42,.43,.74).normalize(), SUNC=new THREE.Color(1,.80,.56);
-  const U={uStain:{value:null},uDet:{value:null},uFar:{value:null},uFarM:{value:new THREE.Matrix4()},uFarOn:{value:0},uRefl:{value:null},uReflM:{value:new THREE.Matrix4()},uReflOn:{value:0},uSun:{value:SUN},uTime:{value:0}};
+  const U={uStain:{value:null},uDet:{value:null},uFar:{value:null},uFarM:{value:new THREE.Matrix4()},uFarOn:{value:0},uRefl:{value:null},uReflM:{value:new THREE.Matrix4()},uReflOn:{value:0},uSun:{value:SUN},uTime:{value:0},uPlate:{value:null},uCell:{value:null}};
   const PARS=`varying vec3 vWp; uniform sampler2D uStain,uFar,uRefl,uDet; uniform mat4 uFarM,uReflM; uniform float uFarOn,uReflOn,uTime; uniform vec3 uSun;
   float farD(vec4 v){ return dot(v,vec4(1./16777216.,1./65536.,1./256.,1.)*(255./256.)); }
   float farShadow(vec3 p){ if(uFarOn<.5)return 1.; vec4 c=uFarM*vec4(p,1.); if(c.x<.002||c.y<.002||c.x>.998||c.y>.998||c.z>1.)return 1.; float s=0.,z=c.z-.0011; vec2 t=vec2(1./float(textureSize(uFar,0).x)); vec2 b=fract(c.xy/t-.5), o=(floor(c.xy/t-.5)+.5)*t; float g[16]; for(int j=0;j<4;j++)for(int i=0;i<4;i++)g[j*4+i]=step(z,farD(texture2D(uFar,o+vec2(float(i-1),float(j-1))*t))); for(int j=0;j<3;j++)for(int i=0;i<3;i++)s+=mix(mix(g[j*4+i],g[j*4+i+1],b.x),mix(g[j*4+i+4],g[j*4+i+5],b.x),b.y); return s/9.; }\n`;
   const lf=()=>THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=farSh;');
-  // o: stain (siła plam), pack (normalna w RG, szorstkość w B), refl, leaf, wind, drip
+  // Płyty kamienne: ziarno z tekstury, podział na płyty, fugi, odcienie i zabrudzenia liczone w shaderze.
+  // Plac: płyty 100 x 75 cm (rozstaw zmierzony na ortofotomapie), przy pomniku większe płyty z grubego granitu z szeroką dylatacją wypełnioną gumą. Układ ze zdjęć placu.
+  const SLAB=`uniform sampler2D uPlate,uCell; vec2 flUv,flDx,flDy; float flJ,flDirt;
+  float h1_(vec2 p){ p=fract(p*vec2(.1031,.1030)+.013); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.13); }
+  float cov_(float d,float hw,float fw){ return max(0.,min(d+fw*.5,hw)-max(d-fw*.5,-hw))/fw; }   // jaką część piksela zajmuje fuga
+  float rim_(vec2 p,vec2 s,vec2 fw,float hw){ vec2 q=abs(fract(p/s+.5)-.5)*s; return 1.-(1.-cov_(q.x,hw,fw.x))*(1.-cov_(q.y,hw,fw.y)); }\n`;
+  const FLOOR={plaza:`vec2 fp=vec2(vWp.x,-vWp.z); float big=step(-3.55,fp.x)*step(-20.1,fp.y)*step(fp.y,2.45); float row=step(-3.55,fp.x)*step(fp.x,-1.15)*step(2.45,fp.y)*step(fp.y,2.75);`,plate:`vec2 fp=vec2(vWp.x,-vWp.z); float big=1.,row=0.;`,wall:`vec2 fp=vMapUv; float big=1.,row=0.;`};
+  const slab=k=>`
+    ${FLOOR[k]} vec2 fw=max(fwidth(${k==='wall'?'vMapUv':'vec2(vWp.x,-vWp.z)'}),vec2(1e-5)); vec2 org,sz;
+    if(big>.5){ ${k==='wall'?'org=vec2(.62*mod(floor(fp.y/1.2),2.),0.); sz=vec2(1.24,1.2);':'org=vec2(-3.55,-2.1); sz=vec2(1.25,1.027);'} } else if(row>.5){ org=vec2(-3.55,2.45); sz=vec2(.5,.3); } else { org=vec2(-.55,12.2); sz=vec2(1.,.75); float col=floor((fp.x-org.x)/sz.x); if(fp.x>-9.55&&abs(fp.y+8.)<17.)org.y+=(h1_(vec2(col,7.))-.5)*.34; }
+    vec2 rel=fp-org, id=floor(rel/sz); float hA=h1_(id+big*31.7+row*5.3),hB=h1_(id.yx+11.+big*17.),hC=h1_(id*1.7+3.+row*9.);
+    flUv=fp/1.2+vec2(hA,hB)*7.; flDx=dFdx(fp)/1.2; flDy=dFdy(fp)/1.2;
+    vec3 st=big>.5?textureGrad(uPlate,flUv,flDx,flDy).rgb:textureGrad(map,flUv,flDx,flDy).rgb; st*=1.+(hA-.5)*(big>.5?.13:.15); st*=mix(vec3(1.),vec3(1.05,1.,.93),step(.86,hC)*.8); st*=mix(vec3(1.),vec3(.96,1.,1.05),step(hC,.2)*.7);
+    ${k==='plaza'?`if(big<.5){ vec4 ce=texture2D(uCell,(floor(vec2(fp.x+.55,12.2-fp.y)/vec2(1.,.75))+vec2(40.5,16.5))/vec2(64.,96.)); st=mix(st,st*vec3(1.30,1.25,1.17),ce.r*(1.-row)); }
+    float bd=fp.x+3.55, inB=step(-20.1,fp.y)*step(fp.y,2.75); if(fp.x>-1.7&&fp.x<-.45&&fp.y>1.42&&fp.y<2.45)st*=vec3(.80,.68,.56);`:''}
+    float j=rim_(rel,sz,fw,big>.5?.0035:.003), halo=rim_(rel,sz,max(fw,vec2(.03)),.016);
+    ${k==='wall'?'':`float wd=big*(1.-(1.-cov_(abs(fp.x+2.3),.014,fw.x))*(1.-cov_(abs(fp.y+2.1),.014,fw.y))*(1.-cov_(abs(fp.y+13.397),.014,fw.y)));`} ${k==='plaza'?'j=max(j,inB*cov_(abs(bd),.007,fw.x)); halo=max(halo,inB*exp(-abs(bd)*14.)*.9);':''}
+    vec3 wa=textureLod(uStain,fp*.043,2.).rgb, wb=texture2D(uStain,fp.yx*.171+.37).rgb; flDirt=clamp((wa.r-.5)*1.5+(wb.r-.5)*.9,-1.,1.);
+    st*=1.-halo*(.16+.22*max(0.,flDirt)); st=mix(st,st*vec3(1.05,1.0,.86),halo*step(.78,hB)*.7);
+    // jasne smugi, ciemne plamki gumy i zacieki
+    st=mix(st,vec3(.44,.45,.46),smoothstep(.10,.42,-flDirt)*.14); { vec2 g=floor(fp/.55),c=(g+.2+.6*vec2(h1_(g+2.),h1_(g.yx+5.)))*.55; float r=.006+.014*h1_(g+9.); float gum=(1.-smoothstep(r*.75,r*1.15+max(fw.x,fw.y),length((fp-c)*vec2(1.,1.25))))*step(.45,h1_(g+4.)); st*=1.-gum*.42*r*r/(r*r+fw.x*fw.y*.3); }
+    vec3 jc=vec3(.022,.021,.020); ${k==='wall'?'':'jc=mix(jc,vec3(.030,.031,.034)*(1.+(wb.g-.5)*3.),wd); j=max(j,wd);'} flJ=j; diffuseColor.rgb*=mix(st,jc,j*${k==='wall'?'.86':'.93'});`;
+  // o: bounce (światło odbite od placu), floor (podział na płyty), stain (siła plam), pack (normalna w RG, szorstkość w B), refl, leaf, wind, drip
   function patch(m,o={}){
     if(m.userData.p) return m; m.userData.p=1; const old=m.onBeforeCompile;
     m.onBeforeCompile=(s,r)=>{ old&&old.call(m,s,r); Object.assign(s.uniforms,U);
@@ -17,9 +39,13 @@ const Gfx = (() => {
         vec3 wn_=normalize(cross(dFdx(vWp),dFdy(vWp))); vec2 su=abs(wn_.y)>.55?vWp.xz:vec2(vWp.x+vWp.z,vWp.y*1.0); vec3 st1=texture2D(uStain,su*.043).rgb, st2=texture2D(uStain,su.yx*.171+.37).rgb;
         vec3 dt_=texture2D(uDet,su*1.07).rgb/max(textureLod(uDet,vec2(.5),11.).rgb,vec3(.02)); diffuseColor.rgb*=mix(vec3(1.),vec3(dot(dt_,vec3(.3333))),${o.det??.75});
         float stn=(st1.r-.5)*1.1+(st2.r-.5)*.7+(st2.g-.5)*.55; diffuseColor.rgb*=clamp(1.+stn*${(+o.stain).toFixed(3)},.35,1.5); diffuseColor.rgb*=mix(vec3(1.),vec3(1.03,1.,.94),clamp(-stn*2.,0.,1.));`);
+      if(o.floor) f=f.replace('#include <map_fragment>',slab(o.floor)).replace('void main() {',SLAB+'void main() {');
       if(o.pack) f=f.replace('#include <roughnessmap_fragment>',`vec3 nrT=texture2D(normalMap,vNormalMapUv).xyz; float roughnessFactor=clamp(roughness*nrT.b*1.0${o.stain?'-(st1.g-.5)*.30-(st2.r-.5)*.16':''},.08,1.);`).replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace(/vec3 mapN = texture2D\( normalMap, vNormalMapUv \)\.xyz \* 2\.0 - 1\.0;/,'vec3 mapN; mapN.xy=nrT.xy*2.-1.; mapN.z=sqrt(max(0.,1.-dot(mapN.xy,mapN.xy)));'));
+      if(o.floor) f=f.replace('texture2D(normalMap,vNormalMapUv).xyz','textureGrad(normalMap,flUv,flDx,flDy).xyz').replace('float roughnessFactor=clamp(','float roughnessFactor=flJ*.45+clamp(').replace('sqrt(max(0.,1.-dot(mapN.xy,mapN.xy)));','sqrt(max(0.,1.-dot(mapN.xy,mapN.xy))); mapN.xy*=1.-flJ;');
       if(o.refl) f=f.replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
         if(uReflOn>.5&&abs(vWp.y)<.05){ vec4 rq=uReflM*vec4(vWp,1.); vec2 ru=rq.xy/rq.w; vec3 rn=inverseTransformDirection(normal,viewMatrix); ru+=rn.xz*.05; float rl=material.roughness*5.2; float rj=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)*6.283; vec2 rd=vec2(cos(rj),sin(rj))*exp2(rl)*.6/vec2(textureSize(uRefl,0)); vec3 rc=textureLod(uRefl,ru+rd,rl).rgb+textureLod(uRefl,ru-rd,rl).rgb+textureLod(uRefl,ru+rd.yx*vec2(1,-1),rl).rgb+textureLod(uRefl,ru+rd.yx*vec2(-1,1),rl).rgb; radiance=rc*.25; }`);
+      // światło słońca odbite od jasnych płyt: boki murków po stronie cienia nie są czarne
+      if(o.bounce) f=f.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n{ float up=inverseTransformDirection(normal,viewMatrix).y; reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.55,1.38,1.12)*(.5-.5*up)*RECIPROCAL_PI*'+(+o.bounce).toFixed(2)+'; }');
       if(o.leaf) f=f.replace('#include <normal_fragment_begin>','float faceDirection=1.; vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n{ vec3 sv=(viewMatrix*vec4(uSun,0.)).xyz; float bk=pow(max(0.,dot(normalize(vViewPosition),-sv)),2.)*.55+.22; reflectedLight.directDiffuse+=diffuseColor.rgb*diffuseColor.rgb*directLight.color*bk*RECIPROCAL_PI*1.0; }');
       // mgła rozświetlona od strony słońca
       f=f.replace('#include <fog_fragment>',`#ifdef USE_FOG\n { float fd=vFogDepth; float ff=1.-exp(-pow(fd*fogDensity,1.35)); vec3 vd=normalize(vWp-cameraPosition); float sg=pow(max(dot(vd,uSun),0.),5.); gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(fogColor,vec3(2.0,1.45,.95),sg*.75),ff*clamp(1.-vWp.y*.006,.35,1.)); }\n#endif\n gl_FragColor.rgb=min(max(gl_FragColor.rgb,vec3(0.)),vec3(40.));`);
