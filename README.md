@@ -21,7 +21,7 @@ Na Windows: `py build.py`. Powstaje jeden plik `dist/ptg-skate.html` (ok. 17 MB)
 | Plik | Za co odpowiada |
 | --- | --- |
 | `src/physics.js` | Fizyka jazdy, popu, flipów, grindów, lądowań. Krok 1/240 s. |
-| `src/tricks.js` | Lista 110 trików: opis i ruch gałek w czasie. |
+| `src/tricks.js` | Lista 111 trików: opis i ruch gałek w czasie. |
 | `src/skater.js` | Postać i deska: ustawienie ciała, stopy, ręce, wygląd do wyboru. |
 | `src/world.js` | Kształt placu: murki, schody, banki, rurki, wysokość terenu. |
 | `src/bus.js` | Rozkład jazdy przystanku Osiedle Paderewskiego Pomnik. Dane wpisuje `tools/rozklad.py`. |
@@ -47,7 +47,7 @@ npm install              # Playwright do testów w przeglądarce
 npm run test:browser     # wymaga zbudowanej gry i Chrome
 ```
 
-Najważniejszy jest `node test/book.js`: odtwarza wszystkie 110 trików i ma pokazać 0 błędów. Ścieżkę do Chrome można podać w zmiennej `CHROME`.
+Najważniejszy jest `node test/book.js`: odtwarza wszystkie 111 trików i ma pokazać 0 błędów. Ścieżkę do Chrome można podać w zmiennej `CHROME`.
 
 Podgląd ruchu klatka po klatce (wymaga też Pythona z biblioteką Pillow):
 

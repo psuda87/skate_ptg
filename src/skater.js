@@ -21,7 +21,10 @@ const Skater = (() => {
     const geo=(r,ix=r.i)=>{ const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.BufferAttribute(r.p,3)); G.setAttribute('normal',new THREE.BufferAttribute(r.n,3)); if(r.u)G.setAttribute('uv',new THREE.BufferAttribute(r.u,2,true)); G.setIndex(ix); return G; };
     const pick=(r,f)=>{ const o=[]; for(let i=0;i<r.i.length;i+=3) if(f(r.p[r.i[i]*3],r.p[r.i[i]*3+1]))o.push(r.i[i],r.i[i+1],r.i[i+2]); return geo(r,o); };
     const M=(o,k)=>Gfx.patch(new THREE.MeshStandardMaterial(o),k||{});
-    const grip=T2(512,128,(c,w,h)=>{ c.fillStyle='#1b1c1e';c.fillRect(0,0,w,h); noise(c,w,h,16000,.20); for(let i=0;i<60;i++){ c.fillStyle=`rgba(190,184,172,${Math.random()*.07})`; const x=(Math.random()<.5?.18+Math.random()*.16:.62+Math.random()*.2)*w; c.beginPath();c.ellipse(x,h*(.25+Math.random()*.5),18+Math.random()*26,5+Math.random()*7,Math.random()*3,0,7);c.fill(); } },true);
+    const grip=T2(512,128,(c,w,h)=>{ c.fillStyle='#262628';c.fillRect(0,0,w,h);
+      // papier zużyty jak w klipie z Session: kurz na całości, a pod stopami i na podgięciach przetarty na szaro
+      for(const [x,y,rx,ry,a] of[[.5,.5,.5,.5,.10],[.20,.5,.12,.42,.26],[.71,.5,.13,.42,.26],[.045,.5,.07,.40,.24],[.955,.5,.07,.40,.24]]){ c.save();c.translate(x*w,y*h);c.scale(rx*w,ry*h);const q=c.createRadialGradient(0,0,.1,0,0,1);q.addColorStop(0,`rgba(168,158,142,${a})`);q.addColorStop(.6,`rgba(168,158,142,${a*.6})`);q.addColorStop(1,'rgba(168,158,142,0)');c.fillStyle=q;c.beginPath();c.arc(0,0,1,0,7);c.fill();c.restore(); }
+      noise(c,w,h,16000,.24); for(let i=0;i<60;i++){ c.fillStyle=`rgba(190,184,172,${Math.random()*.10})`; const x=(Math.random()<.5?.18+Math.random()*.16:.62+Math.random()*.2)*w; c.beginPath();c.ellipse(x,h*(.25+Math.random()*.5),18+Math.random()*26,5+Math.random()*7,Math.random()*3,0,7);c.fill(); } },true);
     // siedem warstw klonu, środkowa barwiona
     const ply=T2(1024,64,(c,w,h)=>{ const P=['#c59a63','#b98a52','#cfa874','#7d2a22','#cba06a','#b58750','#c79c66']; for(let i=0;i<7;i++){c.fillStyle=P[i];c.fillRect(0,i*h/7,w,h/7+1);c.fillStyle='rgba(60,35,15,.45)';c.fillRect(0,i*h/7,w,1.4);} for(let i=0;i<1500;i++){c.fillStyle=`rgba(70,40,15,${Math.random()*.12})`;c.fillRect(Math.random()*w,Math.random()*h,20+Math.random()*50,1);} },true);
     // grafika blatu ze zdjęcia: nos po lewej, na desce oglądanej od spodu odbity w poziomie
@@ -30,7 +33,7 @@ const Skater = (() => {
       c.globalAlpha=.5;for(let i=0;i<90;i++){ const y=h*(.12+Math.random()*.76),x=w*(.36+Math.random()*.16); c.strokeStyle=Math.random()<.7?'#c9a679':'#1c1a18'; c.lineWidth=1+Math.random()*3; c.globalAlpha=.06+Math.random()*.16; c.beginPath();c.moveTo(x,y);c.lineTo(x+w*(.05+Math.random()*.16),y+(Math.random()-.5)*14);c.stroke(); } c.globalAlpha=1; },true); g.art=art;
     const am=M({map:art,roughness:.36}); const mesh=(G,m,p)=>{ const o=new THREE.Mesh(G,m); o.castShadow=o.receiveShadow=true; p.add(o); return o; };
     deckG.position.y=R0; const own=r=>{ const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.BufferAttribute(r.p,3)); G.setAttribute('normal',new THREE.BufferAttribute(r.n,3)); G.setAttribute('uv',new THREE.BufferAttribute(r.u,2)); G.setIndex(r.i); return G; }; ply.wrapS=THREE.RepeatWrapping; mesh(own(Deck.grip()),M({map:grip,roughness:.97}),deckG); mesh(own(Deck.edge()),M({map:ply,roughness:.62}),deckG); mesh(own(Deck.graphic()),am,deckG);
-    const al=M({color:0xb4bac0,metalness:.88,roughness:.42}), st=M({color:0xc9ced2,metalness:.95,roughness:.24}), blk=M({color:0x1c1d1f,metalness:.6,roughness:.4}), bu=M({color:0xd98f1f,roughness:.5}), ur=M({color:0xf1ece0,roughness:.46}), hub=M({color:0xd8321f,roughness:.5});
+    const al=M({color:0x8b9096,metalness:.85,roughness:.5}), st=M({color:0xc9ced2,metalness:.95,roughness:.24}), blk=M({color:0x1c1d1f,metalness:.6,roughness:.4}), bu=M({color:0xd98f1f,roughness:.5}), ur=M({color:0xd8ccb4,roughness:.58}), hub=M({color:0x9c3324,roughness:.6});
     const A=raw('Truck_Aluminium'),S=raw('Truck_Steel'),U=raw('Truck_Bushings'),W=raw('Wheels'), TW=Deck.HW/.1015; for(const r of[A,S])for(let i=2;i<r.p.length;i+=3)r.p[i]*=TW; W.c=[W.c[0],W.c[1],W.c[2]*TW]; mesh(pick(S,(x,y)=>y>-.004),blk,deckG);
     for(const s of[1,-1]){ const t=new THREE.Group(), q=new THREE.Group(); t.position.set(s*.208,R0,0); q.position.x=-s*.208; t.add(q); g.add(t); g.trucks.push(t); const f=x=>x*s>0; mesh(pick(A,f),al,q); mesh(pick(S,(x,y)=>f(x)&&y<=-.004),st,q); mesh(pick(U,f),bu,q); for(const z of[1,-1]){ const w=new THREE.Group(); w.position.set(s*W.c[0],W.c[1],z*W.c[2]); const m=mesh(geo(W),ur,w); if(z<0)m.rotation.y=Math.PI; const h=mesh(new THREE.CylinderGeometry(.0145,.0145,.0305,20).rotateX(Math.PI/2),hub,w); q.add(w); g.wheels.push(w); } }
     return g; }
@@ -68,7 +71,7 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
   // miejsca chwytu na desce: [wzdłuż, strona palców +1 / pięt -1]
   const GRB={Melon:{f:[.08,-1]},Mute:{f:[.10,1]},Nosegrab:{f:[.39,0]},Seatbelt:{f:[-.38,.2]},Indy:{b:[-.05,1]},Stalefish:{b:[-.10,-1]},Crail:{b:[.39,0]},Tailgrab:{b:[-.39,0]},'Double Grab':{f:[.12,-1],b:[-.10,1]},'Rocket Air':{f:[.38,-.5],b:[.38,.5]},Truckdriver:{f:[.24,-1],b:[.10,-1]}};
   // ustawienie ramion w stopniach: [odwiedzenie, w przód, łokieć] ręki z przodu i z tyłu (wzór: Trick Lab, licencja MIT)
-  const ARM={idle:[11,8,18,9,3,16],ride:[27,14,38,23,5,34],load:[20,14,26,30,-34,22],pop:[46,44,84,40,8,92],air:[84,26,62,74,-10,92],fall:[46,30,62,36,4,78],land:[40,44,40,46,24,38],grind:[72,30,56,60,8,74],man:[58,10,34,64,-2,34],brake:[52,22,42,46,0,40],push:[20,16,34,20,10,36],rev:[50,14,58,54,4,66],wall:[62,24,40,50,0,40],hop:[60,30,40,55,10,36]};
+  const ARM={idle:[11,8,18,9,3,16],ride:[27,14,38,23,5,34],load:[16,36,34,20,10,30],pop:[46,44,84,40,8,92],air:[84,26,62,74,-10,92],fall:[46,30,62,36,4,78],land:[26,40,26,34,24,30],grind:[72,30,56,60,8,74],man:[58,10,34,64,-2,34],brake:[52,22,42,46,0,40],push:[20,16,34,20,10,36],rev:[50,14,58,54,4,66],wall:[62,24,40,50,0,40],hop:[60,30,40,55,10,36]};
   let snap=false; const sm=(a,b,x)=>{x=Phys.clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
   const lag=(k,t,r,dt)=>an[k]=snap||an[k]===undefined?t:an[k]+(t-an[k])*(1-Math.exp(-dt*r));
   function spr(k,t,w,z,dt){ const v=k+'_'; if(snap||an[k]===undefined){an[k]=t;an[v]=0;return t;} const n=Math.max(1,Math.ceil(dt*w*3)),h=dt/n; for(let i=0;i<n;i++){ an[v]+=((t-an[k])*w*w-2*z*w*an[v])*h; an[k]+=an[v]*h; } return an[k]; }
@@ -138,38 +141,38 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
     const hj=S.hippie>=0?Math.sin(Math.min(1,S.hippie/.58)*Math.PI):0, cv=S.cave>=0?Math.sin(Math.min(1,S.cave/.42)*Math.PI):0; if(hj||cv) for(const f of ft) f.y+=hj*.62+cv*.38;
     // odpychanie: noga na desce ugina się i niesie ciężar, druga stoi na ziemi w miejscu, wyrzuca w tył i przechodzi nisko do przodu.
     // Przy trzymanym przycisku stopa nie wraca na deskę, tylko od razu idzie do następnego kroku.
-    const P=S.push>=0?S.push:-1, on=P>=0&&(P<.60||S.pushC)?1:0; lag('push',on,on?12:8,dt); const pu=an.push; let bFoot=ft[1], contact=0;
+    const P=S.push>=0?S.push:-1, on=P>=0&&(P<.70||S.pushC)?1:0; lag('push',on,on?12:8,dt); const pu=an.push; let bFoot=ft[1], contact=0;
     if(P>=0&&(an.pt===undefined||P<an.pt)){ an.f0=an.pt<8&&an.pt>.5?.10:0; an.fx=.33; an.tl=0; an.tx=0; } an.pt=P>=0?P:9; lag('pc',S.pushC?1:0,16,dt);
-    const eP=lag('eP',P>=0?sm(.12,.34,P)*(1-sm(.50,.80,P)):0,18,dt);
-    if(P>=0||pu>.015){ const t=P>=0?P:.86, C=.93; let x,y,hb=0,ap=0;
+    const eP=lag('eP',P>=0?sm(.12,.34,P)*(1-sm(.60,.92,P)):0,18,dt);
+    if(P>=0||pu>.015){ const t=P>=0?P:.95, C=1.02; let x,y,hb=0,ap=0;
       if(t<.17){ const k=sm(0,.17,t); x=-.25+.58*k; y=.13*Math.sin(k*Math.PI)+.09*(1-k); if(an.f0){ x=.33;y=0; } }
       else if(!an.tl&&t<.50&&an.fx>-.44){ an.fx-=Math.max(1.7,S.s)*dt; x=an.fx; y=0; contact=1; hb=sm(.10,-.40,x); }
-      else { if(!an.tl){an.tl=Math.min(t,.50);an.tx=an.fx;} const T0=an.tl, a=sm(T0-.04,T0+.15,t), up=sm(T0-.02,T0+.17,t); x=an.tx+(-.66-an.tx)*a; y=.36*up; ap=up*(1-sm(T0+.17,.80,t)); hb=1-up;
-        const k=sm(T0+.13,.78,t), w=sm(.70,C,t), xc=x+(.06-x)*k+.27*w, yc=y+(.20-y)*k-.20*w*w, r=sm(T0+.13,.82,t), xr=x+(-.25-x)*r, yr=y+(.09-y)*r+.07*Math.sin(r*Math.PI), q=an.pc; x=xr+(xc-xr)*q; y=yr+(yc-yr)*q; ap*=1-.35*k; }
-      const lat=.195-.055*(1-contact)*sm(-.3,-.6,x), gx=S.u+F.x*x+Fa.x*lat,gz=-S.v+F.z*x+Fa.z*lat; hov.set(gx,Math.max(World.ground(gx,-gz),S.h-.2)+ANK+y+hb*.085,gz); bFoot.lerp(hov,sm(0,1,Math.min(1,pu*1.35))); an.hb=hb*pu; an.ap=ap*pu; } else an.hb=an.ap=0;
+      else { if(!an.tl){an.tl=Math.min(t,.50);an.tx=an.fx;} const T0=an.tl, a=sm(T0-.04,T0+.15,t), up=sm(T0-.02,T0+.17,t); x=an.tx+(-.42-an.tx)*a; y=.43*up; ap=up*(1-sm(T0+.20,.88,t)); hb=1-up;
+        const k=sm(T0+.17,.87,t), w=sm(.79,C,t), xc=x+(.06-x)*k+.27*w, yc=y+(.20-y)*k-.20*w*w, r=sm(T0+.17,.90,t), xr=x+(-.25-x)*r, yr=y+(.09-y)*r+.07*Math.sin(r*Math.PI), q=an.pc; x=xr+(xc-xr)*q; y=yr+(yc-yr)*q; ap*=1-.35*k; }
+      const lat=.195-.10*(1-contact)*sm(-.25,-.55,x), gx=S.u+F.x*x+Fa.x*lat,gz=-S.v+F.z*x+Fa.z*lat; hov.set(gx,Math.max(World.ground(gx,-gz),S.h-.2)+ANK+y+hb*.085,gz); bFoot.lerp(hov,sm(0,1,Math.min(1,pu*1.35))); an.hb=hb*pu; an.ap=ap*pu; } else an.hb=an.ap=0;
 
     // ── ciężar ciała: biodra na sprężynie, uginają się od prędkości lądowania ──
-    if(S.landT<(an.lT??9)-1e-6&&gnd&&!snap){ an.y_=(an.y_||0)-Math.min(3.4,S.impact*5.2); an.ld=S.impact; an.la=.10+.62*sm(.25,1,S.impact); for(const k of['aF','aB'])an[k+'_']=(an[k+'_']||0)-S.impact*7; an.lx_=(an.lx_||0)+S.impact*3.2; } an.lT=S.landT;
+    if(S.landT<(an.lT??9)-1e-6&&gnd&&!snap){ an.y_=(an.y_||0)-Math.min(3.4,S.impact*5.2); an.ld=S.impact; an.la=.10+.62*sm(.12,.85,S.impact); for(const k of['aF','aB'])an[k+'_']=(an[k+'_']||0)-S.impact*7; an.lx_=(an.lx_||0)+S.impact*3.2; } an.lT=S.landT;
     if(air&&!an.wasAir) an.v0=Math.max(1.6,Math.abs(S.vh)); an.wasAir=air; if(air&&S.vh>an.v0)an.v0=S.vh;
     const pop=air&&S.popT<.12, tk=air?1-sm(.25,1.12,S.vh>0?Math.max(0,S.vh-1.1)/Math.max(.6,an.v0-1.1):(.1-S.vh)/(an.v0||2)):0; lag('tuck',pop?0:tk,24,dt);
-    const RV=S.rv, rk=RV?cl(RV.T/RV.D,0,1):1; if(RV)an.rvd=RV.d; const hold=(air&&S.caught&&!S.plant)||!!S.load&&gnd, grabs=hold&&(i.lb||i.rb), land=gnd&&S.landT<.62, ab=gnd?(an.la||0)*(1-sm(.20+.16*(an.la||0),.52+.62*(an.la||0),S.landT)):0, wob=Math.sin(T*3.1)*.6+Math.sin(T*5.3+1)*.4, sp=Math.abs(S.s);
-    let th=.885-.012*Math.min(6,sp)*.6-.05*Math.abs(S.steer)*Math.min(1,sp/2)-(S.man?.06:0)-(S.braking?.10:0)-.05*pu-.165*eP+Math.sin(T*1.9)*.004; if(sp<.3)th=Math.min(.945,th+.03);
-    if(snp)th=1.0; else if(S.load)th=.905-.415*S.crouch; else if(gnd)th-=.10*S.crouch+.62*ab; if(gr)th=.665+.012*wob+.05*sm(.5,1.6,S.g.T||0)-.075*sm(.1,.34,Math.abs(S.bp)); if(air)th=pop?1.0:S.popT<9?.945-(fly||an.w0>.3?.225:.43)*an.tuck:.88-.14*an.tuck; if(wall)th=.76; if(RV)th=.80; if(S.stall)th=.82; if(S.plant&&air)th=.95; if(grabs)th=.46; if(hj||cv)th=.90-.30*Math.max(hj,cv);
-    const om=snp?46:pop?34:air?19:land?13:S.load?15:12; spr('y',th,om,snp||pop?.9:land?.80:.85,dt); an.y=cl(an.y,.42,1.0);
+    const RV=S.rv, rk=RV?cl(RV.T/RV.D,0,1):1; if(RV)an.rvd=RV.d; const hold=(air&&S.caught&&!S.plant)||!!S.load&&gnd, grabs=hold&&(i.lb||i.rb), land=gnd&&S.landT<.25+1.1*(an.la||0), ab=gnd?(an.la||0)*(1-sm(.22+.30*(an.la||0),.52+.85*(an.la||0),S.landT)):0, wob=Math.sin(T*3.1)*.6+Math.sin(T*5.3+1)*.4, sp=Math.abs(S.s);
+    let th=.885-.012*Math.min(6,sp)*.6-.05*Math.abs(S.steer)*Math.min(1,sp/2)-(S.man?.06:0)-(S.braking?.10:0)-.05*pu-.20*eP+Math.sin(T*1.9)*.004; if(sp<.3)th=Math.min(.945,th+.03);
+    if(snp)th=1.0; else if(S.load)th=.905-.415*S.crouch; else if(gnd)th-=.10*S.crouch+.64*ab; if(gr)th=.665+.012*wob+.05*sm(.5,1.6,S.g.T||0)-.075*sm(.1,.34,Math.abs(S.bp)); if(air)th=pop?.955:S.popT<9?.945-(fly||an.w0>.3?.225:.43)*an.tuck:.88-.14*an.tuck; if(wall)th=.76; if(RV)th=.80; if(S.stall)th=.82; if(S.plant&&air)th=.95; if(grabs)th=.46; if(hj||cv)th=.90-.30*Math.max(hj,cv);
+    const om=snp?46:pop?34:air?19:land?13:S.load?10:12; spr('y',th,om,snp||pop?.9:land?.80:.85,dt); an.y=cl(an.y,.42,1.0);
     const cr=cl((.905-an.y)/.40,-.2,1);
     spr('ln',gnd?S.lean:0,9,.75,dt); lag('nx',gnd||gr?nrm.x*.7:0,9,dt); lag('nz',gnd||gr?nrm.z*.7:0,9,dt); upv.set(an.nx,1,an.nz).normalize();
     lag('tk',grabs?1:0,13,dt); const GP=GRB[air&&S.grabN]||GRB.Indy; lag('gx',grabs?(GP.f||GP.b)[0]:0,13,dt);
     const hips=joints[J.hips]; tmp.copy(ft[0]).add(ft[1]).multiplyScalar(.5); const fw=lag('fw',pu>.3?.0:.6,10,dt), ta=air?an.tuck:0;
     hips.set(S.u+(tmp.x-S.u)*fw,S.h,-S.v+(tmp.z+S.v)*fw).addScaledVector(upv,an.y); hips.y+=hj*.46+cv*.34;
     // biodra cofają się przy przysiadzie, a przy jeździe wychylają w stronę skrętu
-    spr('hx',.03+(an.s[1]+an.s[3])*.05+(S.man?-.10*S.man.d:0)+.10*pu+.06*eP-(S.load==='ollie'?.05:S.load==='nollie'?-.05:0)-(S.braking?.10:0)+(pop?(S.nollie?-.02:.05):0),11,.8,dt);
+    spr('hx',.03+(an.s[1]+an.s[3])*.05+(S.man?-.10*S.man.d:0)+.10*pu+.06*eP-(S.load==='ollie'?.05:S.load==='nollie'?-.05:0)-(S.braking?.10:0)+(pop?(S.nollie?-.02:.05):0)+.20*lag('bo',air&&S.caught?Phys.clamp(S.bp,-.6,.6):0,16,dt),11,.8,dt);
     // przy odpychaniu ciężar stoi nad nogą na desce, a biodro nogi odpychającej wypada nad jej stopą, dzięki temu kolano nie ucieka do środka
     hips.addScaledVector(Fa,(-.055-.21*Math.max(0,cr)-.05*ta)*(1-pu)+.02*pu).addScaledVector(R,an.ln*.27+(an.s[0]+an.s[2])*.04).addScaledVector(F,an.hx);
     { let gx=0,gz=0; if(gr&&S.g.e){ const e=S.g.e,k=(S.u-e.a[0])*e.d[0]+(S.v-e.a[1])*e.d[1]; gx=(e.a[0]+e.d[0]*k-S.u)*.55; gz=-(e.a[1]+e.d[1]*k-S.v)*.55; const b=-S.bp*.62; gx+=F.x*b; gz+=F.z*b; } lag('wx',gx,11,dt); lag('wz',gz,11,dt); hips.x+=an.wx; hips.z+=an.wz; }
     if(an.wl>.01&&wn.lengthSq()){ tmp.copy(ft[0]).add(ft[1]).multiplyScalar(.5).addScaledVector(wn,.50).addScaledVector(UP,.52); hips.lerp(tmp,an.wl); }
 
     // ── tułów: pochylenie i skręt barków z bezwładnością ──
-    spr('lx',snp?.30:.24+(gnd&&S.load?1.25:.80)*Math.max(0,cr)*(1-pu)+(pop?.34:.90*ta)+(S.braking?.1:0)-(S.stall?.1:0)+(gr?.22:0)+(RV?.18:0),snp?18:12,.66,dt); spr('lz',.04+.20*pu+1.05*eP+(S.man?-.16*S.man.d:0)-(S.load==='ollie'?.06:S.load==='nollie'?-.08:0)+(S.braking?-.18:0),10,.7,dt);
+    spr('lx',snp?.30:.24+(gnd&&S.load?1.25:.80)*Math.max(0,cr)*(1-pu)+(pop?.58:.95*ta)+(S.braking?.1:0)-(S.stall?.1:0)+(gr?.22:0)+(RV?.18:0),snp?18:12,.66,dt); spr('lz',.04+.20*pu+.88*eP+(S.man?-.16*S.man.d:0)-(S.load==='ollie'?.06:S.load==='nollie'?-.08:0)+(S.braking?-.18:0),10,.7,dt);
     const turn=(i.lt-i.rt), tw=.38+.98*pu+(air?.10+.24*ta:0)+(RV?-1.15*Math.sin(Math.PI*Math.min(1,rk))*RV.d*st*RV.A/Math.PI:0)+(gnd&&!S.load?turn*.42*st*Math.min(1,sp/1.5):0)-(S.load?turn*.50*st*sm(0,.2,S.wind):0)+(air?cl(S.spin*st*.15,-.95,.95)-(an.w0>.3?.34*(an.sc||0)*st:0):0)+cl(Phys.wrap(S.by)*st*(gr?.78:S.braking?.62:air&&S.caught?.4:0),-1.25,1.25); spr('tw',tw,RV?22:air?13:10,.74,dt); const lt=an.tw*.8*(1-pu), lF=Math.cos(lt), lS=Math.sin(lt);
     const up=dn.copy(upv).addScaledVector(Fa,an.lx*lF+an.tk*.75).addScaledVector(F,an.lx*lS+an.lz+an.tk*an.gx*1.5).addScaledVector(R,an.ln*.24).addScaledVector(wn,an.wl*.35).normalize();
     const neck=joints[J.neck].copy(hips).addScaledVector(up,NK);
@@ -206,7 +209,7 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
     { const bu=tmp.set(0,1,0).applyQuaternion(board.q); if(bu.y<.2)bu.set(0,1,0); footUp[0].set(0,1,0).lerp(bu,at0).normalize(); footUp[1].set(0,1,0).lerp(bu,at1*(1-pu)).normalize(); toe[0]=an.h0*at0; toe[1]=Math.max(an.h1*at1*(1-pu),(an.hb||0)*.9)+(fly?.25*an.w1:0); if((an.ap||0)>.01){ const a=an.ap*1.05,c=Math.cos(a),q=Math.sin(a); tB.addScaledVector(footUp[1],-tB.dot(footUp[1])).normalize(); hov.copy(tB); tB.multiplyScalar(c).addScaledVector(footUp[1],-q); footUp[1].multiplyScalar(c).addScaledVector(hov,q); } [[tF,0],[tB,1]].forEach(([t,k])=>{ t.addScaledVector(footUp[k],-t.dot(footUp[k])).normalize(); if(toe[k]>.01){ const a=toe[k]*.62,c=Math.cos(a),s=Math.sin(a); hov.copy(t); t.multiplyScalar(c).addScaledVector(footUp[k],-s); footUp[k].multiplyScalar(c).addScaledVector(hov,s); } }); }
     // stopy oderwane od deski: palce opadają w dół
     [[tF,0,an.w0],[tB,1,an.w1]].forEach(([t,k,w])=>{ const a=(k?.42:.50)*w*(1-(k===an.fi?.5*(an.kk||0):0)); if(!air||a<.02)return; const c=Math.cos(a),q=Math.sin(a); hov.copy(t); t.multiplyScalar(c).addScaledVector(footUp[k],-q); footUp[k].multiplyScalar(c).addScaledVector(hov,q); });
-    ik(joints[J.hiF],joints[J.anF],LT,LS,hov.copy(tF).multiplyScalar(.6).addScaledVector(Fa,.55*(1-.8*pu)).addScaledVector(F,.12+.8*pu+.95*ta),joints[J.knF]); ik(joints[J.hiB],joints[J.anB],LT,LS,hov.copy(tB).multiplyScalar(.5).addScaledVector(Fa,.55*(1-pu)).addScaledVector(F,-.10+pu*.9-.95*ta),joints[J.knB]);
+    ik(joints[J.hiF],joints[J.anF],LT,LS,hov.copy(tF).multiplyScalar(.6).addScaledVector(Fa,.55*(1-.8*pu)).addScaledVector(F,.12+.8*pu+.95*ta),joints[J.knF]); ik(joints[J.hiB],joints[J.anB],LT,LS,hov.copy(tB).multiplyScalar(.5).addScaledVector(Fa,.55*(1-pu)).addScaledVector(F,-.10+pu*.9-.95*ta).addScaledVector(UP,-.7*pu),joints[J.knB]);
     joints[J.toF].copy(joints[J.anF]).addScaledVector(tF,.15); joints[J.toB].copy(joints[J.anB]).addScaledVector(tB,.15);
     if(bMesh)bMesh.wheels.forEach(w=>w.rotation.z-=S.s*dt/.0265*(S.mode==='bail'?0:1));
   }

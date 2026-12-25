@@ -32,7 +32,7 @@ Jeśli zadanie wymaga zmiany w pliku drugiej strony (na przykład nowego zdarzen
 - Współrzędne fizyki: `u` = wschód, `v` = północ, `h` = góra. W obrazie: x = u, y = h, z = -v.
 - Krok fizyki to 1/240 s. `S` w `physics.js` to stan gracza, `cfg` to ustawienia.
 - `S.br`, `S.by`, `S.bp` to obrót deski: wokół osi długiej, w poziomie i pochylenie nosa.
-- Po każdej zmianie fizyki, trików lub placu uruchom `node test/book.js` (110 trików, 0 błędów) `node test/slide.js` (0 przeskoków deski), `node test/slajdy.js`, `node test/chodzenie.js` i `node test/plac.js` (0 błędów).
+- Po każdej zmianie fizyki, trików lub placu uruchom `node test/book.js` (111 trików, 0 błędów) `node test/slide.js` (0 przeskoków deski), `node test/slajdy.js`, `node test/chodzenie.js` i `node test/plac.js` (0 błędów).
 - Testy trików jeżdżą po murku ćwiczebnym z `test/murek.js`, który istnieje tylko w testach. Dzięki temu zmiany na placu ich nie psują.
 - Nowy trik dodaj w `src/tricks.js` razem z ruchem gałek, wtedy test sprawdzi go sam.
 
@@ -46,6 +46,8 @@ Jeśli zadanie wymaga zmiany w pliku drugiej strony (na przykład nowego zdarzen
 - Po czystym ollie (gałka w dół, druga prosto w górę) ruch gałki w bok nigdy nie robi flipa. Pilnuje tego funkcja `straight`.
 - O rodzaju decyduje skos gałki w stopniach (0 = prosto, 90 = w bok): do `cfg.grindA` prosto, dalej po skosie, od `cfg.slideA` bokiem. Flip zaczyna się od `cfg.flipA`, shove-it od `cfg.shoveA`. Właściciel ustawia progi suwakami w menu „Czułość gałek”, więc nie wpisuj ich na sztywno. Sprawdza to `node test/skos.js`, a menu `node test/czulosc.js`.
 - Szybkość ruchu gałki (`speedOf`, `flickRate`) zmienia szybkość flipa. Flip i obrót deski naraz idą równo i kończą się razem.
+- Odpychanie, ollie, lądowanie i kamera są wzorowane na klipie „How To Boned Ollie” z Session: odepchnięcie co 0,85 s, lot około 0,83 s, w locie kamera unosi się mniej niż postać. Ten sam przebieg z naszej gry rysuje `node test/klip.js`.
+- Boned Ollie: po wybiciu obie gałki w górę i przytrzymane, nos deski idzie w dół. Tuż przed lądowaniem deska prostuje się sama.
 - Ruch 360 flipa jest wzorowany na klipie ze strony Session w Steam: kąt nosa to tablica `TRE` w `src/skater.js`.
 - Gałki rozpoznaje `stickShape`, a stronę obrotu deski `slideSide`, obie w `src/physics.js`.
 

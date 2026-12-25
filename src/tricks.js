@@ -7,6 +7,7 @@ const Tricks=(()=>{
   // ── podstawy ──
   let c='Podstawy';
   add(c,'Ollie','Tylna w dół, potem szybko przednia w górę.',F({ly:1}));
+  add(c,'Boned Ollie','Tylna w dół, potem obie gałki w górę i trzymaj. Puść je przed lądowaniem.',[n(.1,.42,{ry:-1}),n(.42,1.1,{ry:1,ly:1})]);
   add(c,'Nollie','Przednia w górę, potem szybko tylna w dół.',NF({ry:-1}));
   add(c,'Fakie Ollie','Jadąc tyłem (po obrocie 180): przednia w górę, tylna w dół.',NF({ry:-1}),{sw:1});
   add(c,'Switch Ollie','Jadąc tyłem: tylna w dół, przednia w górę.',F({ly:1}),{sw:1});
