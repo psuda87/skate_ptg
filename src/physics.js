@@ -457,7 +457,7 @@ const Phys = ((W) => {
       }
     }
     // pochylenie deski: strzał z tailu, potem przednia stopa poziomuje
-    let pt=0; if(S.caught&&S.popT>.16&&!S.grabbing){ const H=stickShape(front,back), lead=Math.cos(S.yaw-Math.atan2(S.vv,S.vu)); const near=S.near||timeLeft()>.16; if(H.tail) pt=H.dn&&near?.5:.3; else if(H.nose) pt=S.popT<(H.up?.2:.3)?0:H.up&&near?-.56:-.28; if(!near) pt=0; if(H.up&&S.bp<-.35&&S.trick&&!S.offG) S.trick.bone=(S.trick.bone||0)+DT; if(S.near&&Math.hypot(S.vu,S.vv)>.8) pt*=clamp(lead*2,-1,1); }   // przy krawędzi w dół = tył deski, także po obrocie o 180
+    let pt=0; if(S.caught&&S.popT>.16&&!S.grabbing){ const H=stickShape(front,back), lead=Math.cos(S.yaw-Math.atan2(S.vv,S.vu)); const near=S.near||timeLeft()>.16; if(H.tail) pt=H.dn&&near?.5:.3; else if(H.nose) pt=S.popT<(H.up?.2:.3)?0:S.near?-.28:H.up?-.42*clamp((S.popT-.2)/.28,0,1):-.07; if(!near) pt=0; if(H.up&&S.bp<-.24&&S.trick&&!S.offG) S.trick.bone=(S.trick.bone||0)+DT; if(S.near&&Math.hypot(S.vu,S.vv)>.8) pt*=clamp(lead*2,-1,1); }   // przy krawędzi w dół = tył deski, także po obrocie o 180
     const sp=Math.hypot(S.vu,S.vv); 
     S.wp+=((pt-S.bp)*170-S.wp*17.5)*DT; S.bp=clamp(S.bp+S.wp*DT,-1.22,1.22);
     // ruch

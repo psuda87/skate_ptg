@@ -71,7 +71,8 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
   // miejsca chwytu na desce: [wzdłuż, strona palców +1 / pięt -1]
   const GRB={Melon:{f:[.08,-1]},Mute:{f:[.10,1]},Nosegrab:{f:[.39,0]},Seatbelt:{f:[-.38,.2]},Indy:{b:[-.05,1]},Stalefish:{b:[-.10,-1]},Crail:{b:[.39,0]},Tailgrab:{b:[-.39,0]},'Double Grab':{f:[.12,-1],b:[-.10,1]},'Rocket Air':{f:[.38,-.5],b:[.38,.5]},Truckdriver:{f:[.24,-1],b:[.10,-1]}};
   // ustawienie ramion w stopniach: [odwiedzenie, w przód, łokieć] ręki z przodu i z tyłu (wzór: Trick Lab, licencja MIT)
-  const ARM={idle:[11,8,18,9,3,16],ride:[27,14,38,23,5,34],load:[16,36,34,20,10,30],pop:[46,44,84,40,8,92],air:[84,26,62,74,-10,92],fall:[46,30,62,36,4,78],land:[26,40,26,34,24,30],grind:[72,30,56,60,8,74],man:[58,10,34,64,-2,34],brake:[52,22,42,46,0,40],push:[20,16,34,20,10,36],rev:[50,14,58,54,4,66],wall:[62,24,40,50,0,40],hop:[60,30,40,55,10,36]};
+  // łokcie nigdy nie są proste, a ręce nie są lustrzane: przednia idzie w przód i w górę, tylna zostaje z tyłu (wzór: klip z Session)
+  const ARM={idle:[15,12,34,12,2,28],ride:[34,20,62,30,-4,56],load:[24,46,80,34,-8,64],pop:[60,42,58,48,-24,84],air:[96,28,80,40,-36,50],fall:[70,40,92,40,-20,66],land:[30,54,84,44,-6,66],grind:[74,30,72,62,0,84],man:[62,14,62,64,-6,62],brake:[56,24,64,50,-6,62],push:[34,14,60,32,8,62],rev:[52,18,72,54,0,76],wall:[62,26,62,52,-4,62],hop:[62,34,70,56,0,66]};
   let snap=false; const sm=(a,b,x)=>{x=Phys.clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
   const lag=(k,t,r,dt)=>an[k]=snap||an[k]===undefined?t:an[k]+(t-an[k])*(1-Math.exp(-dt*r));
   function spr(k,t,w,z,dt){ const v=k+'_'; if(snap||an[k]===undefined){an[k]=t;an[v]=0;return t;} const n=Math.max(1,Math.ceil(dt*w*3)),h=dt/n; for(let i=0;i<n;i++){ an[v]+=((t-an[k])*w*w-2*z*w*an[v])*h; an[k]+=an[v]*h; } return an[k]; }
@@ -180,12 +181,15 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
     ax.copy(F).multiplyScalar(Math.cos(an.tw)).addScaledVector(Fa,-Math.sin(an.tw)); ax.addScaledVector(up,-ax.dot(up)).normalize();
 
     // ── ręce: równowaga, zamach przy wybiciu, opóźnienie przy lądowaniu ──
-    const A=RV?ARM.rev:pu>.4?ARM.push:snp?ARM.pop:wall?ARM.wall:hj||cv?ARM.hop:gr?ARM.grind:air?(S.popT<.17?ARM.pop:S.vh>-.6?ARM.air:ARM.fall):S.load?ARM.load:S.man?ARM.man:S.braking?ARM.brake:land&&(an.ld||0)>.2?ARM.land:sp<.35?ARM.idle:ARM.ride;
+    const A=RV?ARM.rev:pu>.4?ARM.push:snp?ARM.pop:wall?ARM.wall:hj||cv?ARM.hop:gr?ARM.grind:air?(S.popT<.17?ARM.pop:S.vh>-1.7?ARM.air:ARM.fall):S.load?ARM.load:S.man?ARM.man:S.braking?ARM.brake:land&&(an.ld||0)>.2?ARM.land:sp<.35?ARM.idle:ARM.ride;
     const wb=(gr||S.man?11:2.2)*wob, stp=Math.abs(S.steer)*20*Math.min(1,sp/2)*(gnd?1:0), ph=P>=0?Math.sin((P-.17)/.76*Math.PI*2):0, w=snp?22:S.popT<.2&&air?19:air?14:10, z=.52;
     const aF=spr('aF',(A[0]+wb+stp)*D2,w,z,dt), fF=spr('fF',(A[1]-pu*44*ph+pu*14)*D2,w,z,dt), eF=spr('eF',(A[2]+pu*14)*D2,w,.8,dt), aB=spr('aB',(A[3]-wb+stp)*D2,w*.92,z,dt), fB=spr('fB',(A[4]+pu*52*ph+pu*10)*D2,w*.92,z,dt), eB=spr('eB',(A[5]+pu*14)*D2,w,.8,dt);
+    // luz: przy spokojnej jeździe ręce lekko pływają i odpowiadają na przyspieszenie, a łokieć spóźnia się za barkiem
+    const lz=(gnd&&!S.load&&pu<.3?1:.35)*D2, cy=lag('cy',(S.s-(an.ps??S.s))/Math.max(dt,.004),4,dt); an.ps=S.s; const sw=cl(cy*2.2,-9,9)*lz;
+    const LF=aF+3.2*Math.sin(T*1.13)*lz, GF=fF+5*Math.sin(T*.83+.6)*lz-sw, EF=Math.max(.35,eF+7*Math.sin(T*.71+2)*lz-cl(an.fF_*.07,-.3,.3)), LB=aB+3.2*Math.sin(T*.97+2.1)*lz, GB=fB+5*Math.sin(T*.77+3.4)*lz-sw, EB=Math.max(.35,eB+7*Math.sin(T*.64+.4)*lz-cl(an.fB_*.07,-.3,.3));
     const shr=a=>.045*sm(.7,1.6,a);
     joints[J.shF].copy(neck).addScaledVector(ax,SHW-.015*sm(.7,1.6,aF)).addScaledVector(up,-SHD+shr(aF)).addScaledVector(face,SHZ); joints[J.shB].copy(neck).addScaledVector(ax,-SHW+.015*sm(.7,1.6,aB)).addScaledVector(up,-SHD+shr(aB)).addScaledVector(face,SHZ);
-    tmp.copy(up).multiplyScalar(-.45).addScaledVector(UP,-.55).normalize(); const arm=(h,s,sg,a,f,e)=>{ e=cl(e,.08,2.3); const L=Math.sqrt(AU*AU+AF*AF+2*AU*AF*Math.cos(e)); joints[h].copy(joints[s]).addScaledVector(tmp,L*Math.cos(a)*Math.cos(f)).addScaledVector(ax,sg*L*Math.sin(a)).addScaledVector(face,L*Math.sin(f)*Math.max(.35,Math.cos(a))); }; arm(J.haF,J.shF,1,aF,fF,eF); arm(J.haB,J.shB,-1,aB,fB,eB);
+    tmp.copy(up).multiplyScalar(-.45).addScaledVector(UP,-.55).normalize(); const arm=(h,s,sg,a,f,e)=>{ e=cl(e,.08,2.3); const L=Math.sqrt(AU*AU+AF*AF+2*AU*AF*Math.cos(e)); joints[h].copy(joints[s]).addScaledVector(tmp,L*Math.cos(a)*Math.cos(f)).addScaledVector(ax,sg*L*Math.sin(a)).addScaledVector(face,L*Math.sin(f)*Math.max(.35,Math.cos(a))); }; arm(J.haF,J.shF,1,LF,GF,EF); arm(J.haB,J.shB,-1,LB,GB,EB);
     // głowa: patrzy tam, dokąd jedzie, przed trikiem na deskę
     { const v=Math.hypot(S.vu,S.vv); tmp.copy(F); if(air&&v>.8)tmp.set(S.vu/v,0,-S.vv/v); const w=S.load?.45:air?.38:gr?.18:sp<.35?.55:.22, dw=S.load?.50:air?.58-.2*an.tuck:gr?.36:pu>.3?.18:.20; tmp.multiplyScalar(1-w*.6).addScaledVector(Fa,w).addScaledVector(UP,-dw); if(sp<.35&&gnd&&!S.load)tmp.addScaledVector(ax,Math.sin(T*.37)*.35); tmp.normalize(); const k=snap?1:1-Math.exp(-dt*9); look3.lerp(tmp,k).normalize(); }
     joints[J.head].copy(neck).addScaledVector(tmp.copy(up).addScaledVector(UP,.55+.8*an.tk).normalize(),.172).addScaledVector(face,.022);
@@ -195,7 +199,7 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
       // ręka omija nogi: sięga przed ciałem albo za nim
       const reach=(j,a,g)=>{ const h=joints[j]; h.lerp(pt(a,tmp),g*.97); if(a[1]<0)return; const d=tmp.copy(h).sub(hips).dot(Fa), m=.24*g*cl((h.y-hips.y+.62)/.25,0,1); if(d<m) h.addScaledVector(Fa,m-d); };
       if(gF>.02) reach(J.haF,gf,gF); if(gB>.02) reach(J.haB,gb,gB); }
-    lag('eu',air?(S.vh>-.4?.9:.25):RV?.5:0,air?14:9,dt); const pl=hov.copy(face).multiplyScalar(-.55).addScaledVector(UP,-.55+1.25*an.eu); _d1.copy(pl).addScaledVector(ax,.30); ik(joints[J.shF],joints[J.haF],AU,AF,_d1,joints[J.elF]); _d1.copy(pl).addScaledVector(ax,-.30); ik(joints[J.shB],joints[J.haB],AU,AF,_d1,joints[J.elB]);
+    lag('eu',air?(S.vh>-1.5?.9:.3):RV?.5:0,air?14:9,dt); const pl=hov.copy(face).multiplyScalar(-.55).addScaledVector(UP,-.55+1.25*an.eu); _d1.copy(pl).addScaledVector(ax,.75-.4*an.eu); ik(joints[J.shF],joints[J.haF],AU,AF,_d1,joints[J.elF]); _d1.copy(pl).addScaledVector(UP,-.95*an.eu).addScaledVector(ax,-.75+.4*an.eu); ik(joints[J.shB],joints[J.haB],AU,AF,_d1,joints[J.elB]);
 
     // ── nogi ──
     // miednica skręca się w połowie między stopami a barkami
@@ -289,7 +293,9 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
     // głowa patrzy w stronę jazdy, najwyżej ok. 80 stopni od klatki
     my.copy(joints[2]).sub(nk).normalize(); if(stat)mz.copy(face); else { mz.copy(look3); const d=mz.dot(face); if(d<.22){ mz.addScaledVector(face,.22-d).normalize(); } mz.addScaledVector(face,.28); my.addScaledVector(mz,-.35*my.dot(mz)).normalize(); } mz.addScaledVector(my,-mz.dot(my)*(stat?1:.55)).normalize(); mx.crossVectors(my,mz).normalize(); my.crossVectors(mz,mx).normalize(); _b.copy(joints[2]).sub(nk).normalize(); MM.makeBasis(mx,my,mz); MM.setPosition(_c.copy(nk).addScaledVector(_b,HDY).addScaledVector(face,.020)); setB('head',MM); mixB('neck','chest','head',.45,nk);
     for(const [s,sh,el,ha,hi,kn,an2,to] of [[L,3,4,5,9,10,11,12],[Rr,6,7,8,13,14,15,16]]){
-      const a=joints[sh],b=joints[el],c=joints[ha]; pole(a,b,c,_a); if(_a.lengthSq()<4e-4)_a.copy(face).multiplyScalar(-1).addScaledVector(up1,-.4); setB('ua'+s,frame3(MM,a,_b.copy(b).sub(a),_a)); setB('fa'+s,frame3(MM,b,_b.copy(c).sub(b),_a)); setB('hd'+s,frame3(MM,c,_b,_a));
+      const a=joints[sh],b=joints[el],c=joints[ha]; pole(a,b,c,_a); if(_a.lengthSq()<4e-4)_a.copy(face).multiplyScalar(-1).addScaledVector(up1,-.4); setB('ua'+s,frame3(MM,a,_b.copy(b).sub(a),_a)); setB('fa'+s,frame3(MM,b,_b.copy(c).sub(b),_a)); 
+      // nadgarstek: dłoń opada, gdy przedramię jest poziomo, a przy opuszczonej ręce lekko zgina się do przodu
+      _b.normalize(); _a.normalize(); _b.addScaledVector(UP,-.62*(1-Math.abs(_b.y))).addScaledVector(_a,-.26); setB('hd'+s,frame3(MM,c,_b,_a));
       const H=joints[hi],K=joints[kn],A=joints[an2],T=joints[to], k=s===L?0:1; mz.copy(T).sub(A).normalize(); pole(H,K,A,_a); if(_a.lengthSq()<2.5e-3){ const w=Math.sqrt(_a.lengthSq()/2.5e-3); _a.normalize().multiplyScalar(w).addScaledVector(mz,(1-w)); } setB('th'+s,frame3(MM,H,_b.copy(K).sub(H),_a)); setB('sh'+s,frame3(MM,K,_b.copy(A).sub(K),_a));
       my.copy(footUp[k]); mx.crossVectors(my,mz).normalize(); my.crossVectors(mz,mx).normalize(); MM.makeBasis(mx,my,mz); MM.setPosition(A); setB('ft'+s,MM);
       _c.set(...BP['to'+s]).sub(_b.set(...BP['ft'+s])); MR.makeRotationX(stat?0:-toe[k]*.62).setPosition(_c); bw[I('to'+s)].multiplyMatrices(MM,MR);

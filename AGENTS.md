@@ -48,6 +48,8 @@ Jeśli zadanie wymaga zmiany w pliku drugiej strony (na przykład nowego zdarzen
 - Szybkość ruchu gałki (`speedOf`, `flickRate`) zmienia szybkość flipa. Flip i obrót deski naraz idą równo i kończą się razem.
 - Odpychanie, ollie, lądowanie i kamera są wzorowane na klipie „How To Boned Ollie” z Session: odepchnięcie co 0,85 s, lot około 0,83 s, w locie kamera unosi się mniej niż postać. Ten sam przebieg z naszej gry rysuje `node test/klip.js`.
 - Boned Ollie: po wybiciu obie gałki w górę i przytrzymane, nos deski idzie w dół. Tuż przed lądowaniem deska prostuje się sama.
+- Pochylenie nosa w locie: sama przednia gałka w górę daje najwyżej 4 stopnie (przy przeszkodzie 16, żeby trafić w nosegrind), obie w górę dochodzą płynnie do 24.
+- Ręce: pozy `ARM` w `src/skater.js`. Łokcie są zawsze ugięte, przednia ręka idzie w górę, tylna zostaje z tyłu, dłoń opada w nadgarstku.
 - Ruch 360 flipa jest wzorowany na klipie ze strony Session w Steam: kąt nosa to tablica `TRE` w `src/skater.js`.
 - Gałki rozpoznaje `stickShape`, a stronę obrotu deski `slideSide`, obie w `src/physics.js`.
 
