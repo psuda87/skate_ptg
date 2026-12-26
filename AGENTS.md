@@ -46,7 +46,10 @@ Jeśli zadanie wymaga zmiany w pliku drugiej strony (na przykład nowego zdarzen
 - Po czystym ollie (gałka w dół, druga prosto w górę) ruch gałki w bok nigdy nie robi flipa. Pilnuje tego funkcja `straight`.
 - O rodzaju decyduje skos gałki w stopniach (0 = prosto, 90 = w bok): do `cfg.grindA` prosto, dalej po skosie, od `cfg.slideA` bokiem. Flip zaczyna się od `cfg.flipA`, shove-it od `cfg.shoveA`. Właściciel ustawia progi suwakami w menu „Czułość gałek”, więc nie wpisuj ich na sztywno. Sprawdza to `node test/skos.js`, a menu `node test/czulosc.js`.
 - Szybkość ruchu gałki (`speedOf`, `flickRate`) zmienia szybkość flipa. Flip i obrót deski naraz idą równo i kończą się razem.
-- Odpychanie, ollie, lądowanie i kamera są wzorowane na klipie „How To Boned Ollie” z Session: odepchnięcie co 0,85 s, lot około 0,83 s, w locie kamera unosi się mniej niż postać. Ten sam przebieg z naszej gry rysuje `node test/klip.js`.
+- Odpychanie, ollie, lądowanie i kamera są wzorowane na klipie „How To Boned Ollie” z Session: odepchnięcie co 0,85 s, w locie kamera unosi się mniej niż postać. Ten sam przebieg z naszej gry rysuje `node test/klip.js`.
+- Ciężar w locie (`AG` w `src/physics.js`) jest większy niż w klipie: ollie trwa 0,70 s i ma ok. 0,9 m. Przy locie 0,83 s właściciel uznał grawitację za zbyt słabą. Po zmianie `AG` trzeba przeskalować czas flipów i obrót ciała.
+- Deska przekręcona przy lądowaniu o więcej niż 20 stopni (`ROLL`) albo skręcona o ponad 34 stopnie, zanim stopy ją złapią, oznacza upadek. Sprawdza to `node test/niedokrecone.js`.
+- Noseslide i tailslide: na krawędzi leży koniec deski, więc zasięg łapania liczy się od nosa lub ogona (`reach` w `src/physics.js`), a nie od środka deski. Jak często który grind łapie: `node test/wskok.js`.
 - Boned Ollie: po wybiciu obie gałki w górę i przytrzymane, nos deski idzie w dół. Tuż przed lądowaniem deska prostuje się sama.
 - Kąt deski: przy wybiciu najwyżej ok. 45 stopni, w zwykłym ollie poziomo, w Boned Ollie nos schodzi płynnie do 15 stopni. Tak chce właściciel, choć w klipie z Session kąty są większe.
 - Ręce: pozy `ARM` i `PUSHARM` w `src/skater.js` to kierunki ramienia i przedramienia z nagrania ruchu skatera (mocap.cs.cmu.edu, osoba 134, dane wolno używać bez ograniczeń). Skręt rękawa w barku liczy `shoulder`.
@@ -70,8 +73,8 @@ Jeśli zadanie wymaga zmiany w pliku drugiej strony (na przykład nowego zdarzen
 - Ruch nóg przy odpychaniu sprawdza `node test/push.js`. Z nazwą pliku zapisuje klatki do obejrzenia.
 
 ## Wygląd placu i otoczenia
-- Płyty placu nie są namalowane w teksturze. `tile_c` i `plate_c` to samo ziarno kamienia (1,2 m na powtórzenie), a podział na płyty, fugi, odcienie i brud liczy shader `SLAB` w `src/gfx.js` (opcja `floor`: `plaza`, `plate`, `wall`).
-- Płyta placu ma 1,00 m (u) na 0,75 m (v), linie są w u = -0,55 + k i v = 12,2 - 0,75k. Rozstaw zmierzony na ortofotomapie. Przy pomniku (u od -3,55, v od -20,1 do 2,45) płyty mają 1,25 na 1,027 m.
+- Płyty placu nie są namalowane w teksturze. `tile_c` i `plate_c` to samo ziarno kamienia (1,2 m na powtórzenie), a podział na płyty, fugi, odcienie i brud liczy shader `SLAB` w `src/gfx.js` (opcja `floor`: `plaza`, `wall`).
+- Cały plac, zjazdy i taras mają te same płyty z grubego granitu: 1,25 m (u) na 1,027 m (v), linie od u = -3,55 i v = -2,1, a co 10 na 11 płyt szeroka dylatacja. Tak chce właściciel, choć na ortofotomapie płyty z dala od pomnika mają 1,00 na 0,75 m. Nowa nawierzchnia dostaje je przez `look:'plate'`.
 - `look` w `src/world.js` zmienia sam wygląd wierzchu bryły. Fizyka i dźwięk dalej patrzą na `mat`.
 - `bounce` w `Gfx.patch` to światło odbite od placu na bokach murków. Bez niego strona w cieniu jest prawie czarna.
 - Ulica, chodniki, znaki, stojaki, maszty i wiadukt: `ground`, `props` i `viaduct` w `src/scene.js`. Skarpa za ulicą i nasyp na południu są też w fizyce (`hill` w `src/world.js`).

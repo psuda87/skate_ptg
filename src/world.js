@@ -31,7 +31,7 @@ const World = (() => {
     for(let i=0;i<L-1;i++){ const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dy=b[1]-a[1],l2=dx*dx+dy*dy,k=(b[2]-a[2])/l2;
       prism([[a[0],a[1]],[b[0],b[1]],off[i+1],off[i]], [k*dx,k*dy,a[2]-k*(dx*a[0]+dy*a[1])], o); }
   }
-  const G = {mat:'granite', grind:true}, GD = {mat:'granite', grind:true, side:'graniteD'}, GC = {mat:'granite', grind:true, side:'cobble'}, C = {mat:'concrete'};
+  const G = {mat:'granite', grind:true}, GD = {mat:'granite', grind:true, side:'graniteD'}, GC = {mat:'granite', grind:true, side:'cobble'}, C = {mat:'concrete', look:'plate'};   // look: sam wygląd, wszędzie te same płyty
 
   // ── poziom główny ──
   prism([[-29.2,-29],[-29.2,-10.6],[-28.62,-10.6],[-28.62,-4.9],[-29.2,-4.9],[-29.2,14],[-28,14],[-28,17.2],[1,17.2],[11,14],[11,-33],[-28,-33],[-28,-29]], 0, {mat:'tile'});
@@ -50,11 +50,11 @@ const World = (() => {
   for(const [a,b] of [[-4.9,-3.4],[-12,-10.6]]){ box(-30.6,a,-27.7,b, 0.46, GC); for(const u of [-30.6,-28.05]) for(const v of [a,b-.35]) box(u-.006,v-.006,u+.356,v+.356, .455, {mat:'graniteD',side:'graniteD'}); }
 
   // ── bank północny i korytarz nad nim ──
-  prism([[-28,16.75],[-3.2,16.75],[-3.2,21.2],[-28,21.2]], H1, {mat:'concrete', grind:true});
+  prism([[-28,16.75],[-3.2,16.75],[-3.2,21.2],[-28,21.2]], H1, {mat:'concrete', look:'plate', grind:true});
   prism([[-33.7,14],[-28,14],[-28,16.4],[-30.6,16.4],[-30.6,19.5],[-32,19.5],[-33,18.3],[-33.6,15.9]], slopeV(14,0,19.5,H1), C);
   // między murkami podjazd przechodzi w korytarz równo, bez uskoku
   const ease=x=>{ x=Math.min(1,Math.max(0,x)); return x*x*(3-2*x); };
-  prism(rect(-30.6,16.4,-28,19.5), 0, {mat:'concrete', step:.1, fn:(u,v)=>{ const h=(v-14)*H1/5.5; return h+(H1-h)*ease((u+30.6)/2.6)*ease((v-16.4)/1.3); }});
+  prism(rect(-30.6,16.4,-28,19.5), 0, {mat:'concrete', look:'plate', step:.1, fn:(u,v)=>{ const h=(v-14)*H1/5.5; return h+(H1-h)*ease((u+30.6)/2.6)*ease((v-16.4)/1.3); }});
   prism([[-32,19.5],[-28,19.5],[-28,21.2],[-28.6,21.3],[-30.6,20.6],[-31.9,19.6]], H1, C);
   // cztery fale przy północnej krawędzi, każda wyższa od poprzedniej: od ulicy w stronę skateshopu (wysokości oszacowane ze zdjęć)
   const WAVE=[.40,.55,.70,.88];
@@ -65,7 +65,7 @@ const World = (() => {
   const pN = e => [[e,7],[e,13],...arc(-3.2,13,e+3.2,0,90,14).slice(1),[-28,16.2+e]];
   const neE = [-1.1,-0.3,0.55];
   for (let k=0;k<2;k++) prism([...pN(neE[k]), ...pN(0.55).reverse()], H1*(k+1)/3, G);
-  prism([...pN(0.55).slice(1,-1), [-3.2,21.2], [-0.3,21.2],[0.8,22.3],[0.6,25.8],[0.8,27.8],[2.4,29],[4.6,29.7],[7.2,30.3],[10.9,29.7],[13,28.3],[14.7,25.8],[14.9,23],[14.9,12.6],[0.55,12.6]], H1, {mat:'concrete', grind:true});
+  prism([...pN(0.55).slice(1,-1), [-3.2,21.2], [-0.3,21.2],[0.8,22.3],[0.6,25.8],[0.8,27.8],[2.4,29],[4.6,29.7],[7.2,30.3],[10.9,29.7],[13,28.3],[14.7,25.8],[14.9,23],[14.9,12.6],[0.55,12.6]], H1, {mat:'concrete', look:'plate', grind:true});
   // granitowy murek na wysokości tarasu, przed nim bank, za nim łagodny podjazd na taras
   const RA=1.2, RB=10.3, cl=x=>Math.min(1,Math.max(0,x));
   box(0.55,3.2,1.3,12.6, H1, GD);
@@ -73,10 +73,8 @@ const World = (() => {
   box(1.3,3.2,5.4,12.6, slopeV(3.2,0.01,12.6,H1), C);
 
   // ── zjazdy z tarasu po obu stronach pomnika: długie i łagodne, równo z tarasem u góry ──
-  // przy samym pomniku te same duże płyty co na jego podstawie (look: sam wygląd)
-  const CP={mat:'concrete', look:'plate'};
-  box(RA,-3.4,RB,.35, slopeU(RA,0,RB,H1), CP); box(RA,.35,RB,12.6, slopeU(RA,0,RB,H1), C);
-  box(RA,-30,RB,-16.15, slopeU(RA,0,RB,H1), C); box(RA,-16.15,RB,-12.6, slopeU(RA,0,RB,H1), CP);
+  box(RA,-3.4,RB,.35, slopeU(RA,0,RB,H1), C); box(RA,.35,RB,12.6, slopeU(RA,0,RB,H1), C);
+  box(RA,-30,RB,-16.15, slopeU(RA,0,RB,H1), C); box(RA,-16.15,RB,-12.6, slopeU(RA,0,RB,H1), C);
   box(RB,-30,14.8,12.6, H1, C);
 
   // ── pomnik: trzy szerokie stopnie i podstawa wystająca lekko ponad taras ──
@@ -106,7 +104,7 @@ const World = (() => {
   const pS = (e,w) => [[e,-23.3],[e,-28.7],...arc(-3.2,-28.7,e+3.2,0,-90,14).slice(1),[w,-28.7-(e+3.2)]];
   prism([...pS(-1.2,-11.2),[-11.2,-33],[0.7,-33],[0.7,-23.3]], H1/3, G);
   prism([...pS(-0.4,-11.2),[-11.2,-33],[0.7,-33],[0.7,-23.3]], HC, G);
-  prism([...pS(0.6,-6.9).slice(1),[-6.9,-34],[14.8,-34],[14.8,-30],[1.2,-30],[1.2,-28.7]], H1, {mat:'concrete', grind:true});
+  prism([...pS(0.6,-6.9).slice(1),[-6.9,-34],[14.8,-34],[14.8,-30],[1.2,-30],[1.2,-28.7]], H1, {mat:'concrete', look:'plate', grind:true});
   box(0.6,-30,1.2,-20.1, H1, GD);
   box(-1.2,-23.3,0.62,-20.1, slopeU(-1.2,0,0.6,0.8), C);
   // za murkiem dwa małe stopnie i podjazd wzdłuż zieleńca
@@ -120,17 +118,17 @@ const World = (() => {
   const qh=(u,v,cu,cv,s,h,R)=>{ const d=Math.hypot(Math.max(0,cu-u)/1.5,Math.max(0,(cv-v)*s)/R); return d<1?h*Math.pow(1-d,1.7):-.3; }, quarter=(u0,v0,u1,v1,cu,cv,s,h,R=1.5)=>prism(rect(u0,v0,u1,v1), 0, {mat:'concrete', step:.1, fn:(u,v)=>qh(u,v,cu,cv,s,h,R)});
   quarter(-29,-32.8,-26.5,-30.4,-27.5,-31.5,-1,HC-.02,1.1);   // próg i dół równo z krawędziami obu dużych stopni
   // wschodni brzeg podjazdu schodzi się równo z placem, ćwiartką i korytarzem
-  prism(rect(-29.4,-34,-28,-29), 0, {mat:'concrete', step:.1, fn:(u,v)=>{ const h=(-29-v)*HC/5, k=ease((u+29.4)/1.4), e=Math.max(0,qh(-28,v,-27.5,-31.5,-1,HC-.02,1.1)); return h+((e-h)*(1-ease((-31.9-v)/.6))+(HC-h)*ease((-33-v)/.5))*k; }});
+  prism(rect(-29.4,-34,-28,-29), 0, {mat:'concrete', look:'plate', step:.1, fn:(u,v)=>{ const h=(-29-v)*HC/5, k=ease((u+29.4)/1.4), e=Math.max(0,qh(-28,v,-27.5,-31.5,-1,HC-.02,1.1)); return h+((e-h)*(1-ease((-31.9-v)/.6))+(HC-h)*ease((-33-v)/.5))*k; }});
   quarter(-30.6,14,-28,17,-29.1,15.5,1,H1-.02);
   box(-28.5,-33.5,-26.5,-32.2, HC+0.40, {mat:'concreteDark', grind:true});
   prism([[-27,17],[-27,17.7],...arc(-29.1,17.35,.35,90,270,8)], H1+0.40, {mat:'concreteDark', grind:true});
-  prism([[-28,-32.7],[-8,-32.7],[-8,-56.4],[-10,-54.5],[-13.1,-49.4],[-14.3,-44.9],[-15.8,-42.3],[-18.1,-39.9],[-21,-38.4],[-24.6,-37.7],[-28,-37.3]], HC, {mat:'concrete', grind:true});
+  prism([[-28,-32.7],[-8,-32.7],[-8,-56.4],[-10,-54.5],[-13.1,-49.4],[-14.3,-44.9],[-15.8,-42.3],[-18.1,-39.9],[-21,-38.4],[-24.6,-37.7],[-28,-37.3]], HC, {mat:'concrete', look:'plate', grind:true});
   box(-8,-46,2,-32.5, HC, C);
   prism([[-8,-46],[-8,-56.4],[-7.4,-56.8],[-4.1,-58.2],[-0.7,-59],[2,-58.8],[2,-46]], slopeU(-8,HC,2,H1), C);
   prism([[2,-46],[2,-58.8],[3.6,-58.6],[6.9,-57.4],[9.7,-55.5],[11.9,-53.1],[13.9,-48.7],[14.6,-46]], H1, C);
   const ar = d => [[-6.9-d,-33],[-6.9-d,-46],[-6.3-d,-49],[-5-d*.9,-51.2-d*.4],[-2.5-d*.5,-53.2-d*.8],[0,-54-d],[3,-54.3-d]];
   prism([...ar(0.45),[3,-33]], HC+0.19, G);
-  prism([...ar(0),[14.6,-46],[14.8,-34],[14.8,-33]], H1, {mat:'concrete', grind:true});
+  prism([...ar(0),[14.6,-46],[14.8,-34],[14.8,-33]], H1, {mat:'concrete', look:'plate', grind:true});
   rotBox(2.4,-39.3,3.4,0.8,42,H1+0.42,G);
   // litery PTG: betonowe banki wycięte z jednej pochyłej płaszczyzny, wspólna prosta krawędź u góry
   { const an=155*Math.PI/180,c=Math.cos(an),s=Math.sin(an),D=1.8,W=4.6,H=.55, P0=[5.0-(W/2*c-D/2*s),-43.4-(W/2*s+D/2*c)], k=H/D, pl=[-s*k,c*k,H1+.004-k*(-s*P0[0]+c*P0[1])];

@@ -7,22 +7,21 @@ const Gfx = (() => {
   float farShadow(vec3 p){ if(uFarOn<.5)return 1.; vec4 c=uFarM*vec4(p,1.); if(c.x<.002||c.y<.002||c.x>.998||c.y>.998||c.z>1.)return 1.; float s=0.,z=c.z-.0011; vec2 t=vec2(1./float(textureSize(uFar,0).x)); vec2 b=fract(c.xy/t-.5), o=(floor(c.xy/t-.5)+.5)*t; float g[16]; for(int j=0;j<4;j++)for(int i=0;i<4;i++)g[j*4+i]=step(z,farD(texture2D(uFar,o+vec2(float(i-1),float(j-1))*t))); for(int j=0;j<3;j++)for(int i=0;i<3;i++)s+=mix(mix(g[j*4+i],g[j*4+i+1],b.x),mix(g[j*4+i+4],g[j*4+i+5],b.x),b.y); return s/9.; }\n`;
   const lf=()=>THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=farSh;');
   // Płyty kamienne: ziarno z tekstury, podział na płyty, fugi, odcienie i zabrudzenia liczone w shaderze.
-  // Plac: płyty 100 x 75 cm (rozstaw zmierzony na ortofotomapie), przy pomniku większe płyty z grubego granitu z szeroką dylatacją wypełnioną gumą. Układ ze zdjęć placu.
+  // Cały plac, zjazdy i taras: te same płyty z grubego granitu co przy pomniku, 125 x 103 cm, co 10 na 11 płyt szeroka dylatacja wypełniona gumą.
   const SLAB=`uniform sampler2D uPlate,uCell; vec2 flUv,flDx,flDy; float flJ,flDirt;
   float h1_(vec2 p){ p=fract(p*vec2(.1031,.1030)+.013); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.13); }
   float cov_(float d,float hw,float fw){ return max(0.,min(d+fw*.5,hw)-max(d-fw*.5,-hw))/fw; }   // jaką część piksela zajmuje fuga
   float rim_(vec2 p,vec2 s,vec2 fw,float hw){ vec2 q=abs(fract(p/s+.5)-.5)*s; return 1.-(1.-cov_(q.x,hw,fw.x))*(1.-cov_(q.y,hw,fw.y)); }\n`;
-  const FLOOR={plaza:`vec2 fp=vec2(vWp.x,-vWp.z); float big=step(-3.55,fp.x)*step(-20.1,fp.y)*step(fp.y,2.45); float row=step(-3.55,fp.x)*step(fp.x,-1.15)*step(2.45,fp.y)*step(fp.y,2.75);`,plate:`vec2 fp=vec2(vWp.x,-vWp.z); float big=1.,row=0.;`,wall:`vec2 fp=vMapUv; float big=1.,row=0.;`};
   const slab=k=>`
-    ${FLOOR[k]} vec2 fw=max(fwidth(${k==='wall'?'vMapUv':'vec2(vWp.x,-vWp.z)'}),vec2(1e-5)); vec2 org,sz;
-    if(big>.5){ ${k==='wall'?'org=vec2(.62*mod(floor(fp.y/1.2),2.),0.); sz=vec2(1.24,1.2);':'org=vec2(-3.55,-2.1); sz=vec2(1.25,1.027);'} } else if(row>.5){ org=vec2(-3.55,2.45); sz=vec2(.5,.3); } else { org=vec2(-.55,12.2); sz=vec2(1.,.75); float col=floor((fp.x-org.x)/sz.x); if(fp.x>-9.55&&abs(fp.y+8.)<17.)org.y+=(h1_(vec2(col,7.))-.5)*.34; }
-    vec2 rel=fp-org, id=floor(rel/sz); float hA=h1_(id+big*31.7+row*5.3),hB=h1_(id.yx+11.+big*17.),hC=h1_(id*1.7+3.+row*9.);
+    vec2 fp=${k==='wall'?'vMapUv':'vec2(vWp.x,-vWp.z)'}; vec2 fw=max(fwidth(${k==='wall'?'vMapUv':'vec2(vWp.x,-vWp.z)'}),vec2(1e-5)); vec2 org,sz;
+    ${k==='wall'?'org=vec2(.62*mod(floor(fp.y/1.2),2.),0.); sz=vec2(1.24,1.2);':'org=vec2(-3.55,-2.1); sz=vec2(1.25,1.027);'}
+    vec2 rel=fp-org, id=floor(rel/sz); float hA=h1_(id+31.7),hB=h1_(id.yx+28.),hC=h1_(id*1.7+3.);
     flUv=fp/1.2+vec2(hA,hB)*7.; flDx=dFdx(fp)/1.2; flDy=dFdy(fp)/1.2;
-    vec3 st=big>.5?textureGrad(uPlate,flUv,flDx,flDy).rgb:textureGrad(map,flUv,flDx,flDy).rgb; st*=1.+(hA-.5)*(big>.5?.13:.15); st*=mix(vec3(1.),vec3(1.05,1.,.93),step(.86,hC)*.8); st*=mix(vec3(1.),vec3(.96,1.,1.05),step(hC,.2)*.7);
-    ${k==='plaza'?`if(big<.5){ vec4 ce=texture2D(uCell,(floor(vec2(fp.x+.55,12.2-fp.y)/vec2(1.,.75))+vec2(40.5,16.5))/vec2(64.,96.)); st=mix(st,st*vec3(1.30,1.25,1.17),ce.r*(1.-row)); }
-    float bd=fp.x+3.55, inB=step(-20.1,fp.y)*step(fp.y,2.75); if(fp.x>-1.7&&fp.x<-.45&&fp.y>1.42&&fp.y<2.45)st*=vec3(.80,.68,.56);`:''}
-    float j=rim_(rel,sz,fw,big>.5?.0035:.003), halo=rim_(rel,sz,max(fw,vec2(.03)),.016);
-    ${k==='wall'?'':`float wd=big*(1.-(1.-cov_(abs(fp.x+2.3),.014,fw.x))*(1.-cov_(abs(fp.y+2.1),.014,fw.y))*(1.-cov_(abs(fp.y+13.397),.014,fw.y)));`} ${k==='plaza'?'j=max(j,inB*cov_(abs(bd),.007,fw.x)); halo=max(halo,inB*exp(-abs(bd)*14.)*.9);':''}
+    vec3 st=textureGrad(uPlate,flUv,flDx,flDy).rgb; st*=1.+(hA-.5)*.13; st*=mix(vec3(1.),vec3(1.05,1.,.93),step(.86,hC)*.8); st*=mix(vec3(1.),vec3(.96,1.,1.05),step(hC,.2)*.7);
+    ${k==='plaza'?`if(fp.x<-3.55){ vec2 mid=org+(id+.5)*sz; st=mix(st,st*vec3(1.22,1.18,1.12),texture2D(uCell,(floor(vec2(mid.x+.55,12.2-mid.y)/vec2(1.,.75))+vec2(40.5,16.5))/vec2(64.,96.)).r); }   // wymienione, jaśniejsze płyty
+    if(fp.x>-1.7&&fp.x<-.45&&fp.y>1.42&&fp.y<2.45)st*=vec3(.80,.68,.56);`:''}
+    float j=rim_(rel,sz,fw,.0035), halo=rim_(rel,sz,max(fw,vec2(.03)),.016);
+    ${k==='wall'?'':'float wd=rim_(fp-vec2(-2.3,-2.1),vec2(12.5,11.297),fw,.014);'}
     vec3 wa=textureLod(uStain,fp*.043,2.).rgb, wb=texture2D(uStain,fp.yx*.171+.37).rgb; flDirt=clamp((wa.r-.5)*1.5+(wb.r-.5)*.9,-1.,1.);
     st*=1.-halo*(.16+.22*max(0.,flDirt)); st=mix(st,st*vec3(1.05,1.0,.86),halo*step(.78,hB)*.7);
     // jasne smugi, ciemne plamki gumy i zacieki
