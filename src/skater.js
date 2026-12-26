@@ -38,7 +38,7 @@ const Skater = (() => {
     for(const s of[1,-1]){ const t=new THREE.Group(), q=new THREE.Group(); t.position.set(s*.208,R0,0); q.position.x=-s*.208; t.add(q); g.add(t); g.trucks.push(t); const f=x=>x*s>0; mesh(pick(A,f),al,q); mesh(pick(S,(x,y)=>f(x)&&y<=-.004),st,q); mesh(pick(U,f),bu,q); for(const z of[1,-1]){ const w=new THREE.Group(); w.position.set(s*W.c[0],W.c[1],z*W.c[2]); const m=mesh(geo(W),ur,w); if(z<0)m.rotation.y=Math.PI; const h=mesh(new THREE.CylinderGeometry(.0145,.0145,.0305,20).rotateX(Math.PI/2),hub,w); q.add(w); g.wheels.push(w); } }
     return g; }
   // ── postać ──
-  const BN=Body.names, bw=BN.map(()=>new THREE.Matrix4()), bi=[], bonesO=[]; let skel, mats={}, meshes={}, binB, fine=true;
+  const BN=Body.names, bw=BN.map(()=>new THREE.Matrix4()), bi=[], bonesO=[], uaB={}; let skel, mats={}, meshes={}, binB, fine=true;
   const LOOK={who:[['Flanela i czapka'],['Koszulka PTG'],['Kurtka i daszek'],['Szara bluza z kapturem']],
 deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','deck_mask'],['Etam Mr. E','deck_mre'],['Etam Mr. E 2','deck_mre2'],['Etam Tygrys','deck_tiger']]};
   const look={who:2,deck:0};
@@ -58,6 +58,7 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
     const B={}; for(const k in BP)B[k]=V(...BP[k]); const bind=BN.map(()=>new THREE.Matrix4()), Z=V(0,0,1), b=n=>bind[BN.indexOf(n)];
     ['pelvis','mid','chest','neck','head','ftL','ftR','toL','toR'].forEach(n=>b(n).setPosition(B[n]));
     for(const s of['L','R']){ const u=B['ua'+s],f=B['fa'+s],h=B['hd'+s],t=B['tip'+s], pl=pole(u,f,h,V()); frame3(b('cl'+s),B['cl'+s],V().copy(u).sub(B['cl'+s]),Z); frame3(b('ua'+s),u,V().copy(f).sub(u),pl); frame3(b('fa'+s),f,V().copy(h).sub(f),pl); frame3(b('hd'+s),h,V().copy(t).sub(h),pl); const H=B['th'+s],K=B['sh'+s],A=B['ft'+s]; frame3(b('th'+s),H,V().copy(K).sub(H),Z); frame3(b('sh'+s),K,V().copy(A).sub(K),Z); }
+    for(const s of['L','R']) uaB[s]=b('ua'+s).clone();
     bind.forEach(m=>{ bi.push(m.clone().invert()); const o=new THREE.Bone(); o.matrixAutoUpdate=false; o.matrixWorldAutoUpdate=false; bonesO.push(o); }); skel=new THREE.Skeleton(bonesO,bi);
     const nv=x=>new THREE.Vector2(x,x); mats.body=Gfx.patch(new THREE.MeshStandardMaterial({roughness:1,normalScale:nv(1),normalMap:Assets.tex('av0_bn'),map:Assets.tex('av0_b',true)}),{pack:1}); mats.head=Gfx.patch(new THREE.MeshStandardMaterial({roughness:1,normalScale:nv(.9),normalMap:Assets.tex('av0_hn'),map:Assets.tex('av0_h',true)}),{pack:1}); mats.opac=Gfx.patch(new THREE.MeshStandardMaterial({roughness:.6,alphaTest:.35,side:THREE.DoubleSide,map:Assets.tex('av1_o',true)}),{});
     for(const k of['body','head','opac']){ const m=new THREE.SkinnedMesh(geom(k==='opac'?1:0,k),mats[k]); m.bindMode='detached'; m.bind(skel,new THREE.Matrix4()); m.frustumCulled=false; m.castShadow=m.receiveShadow=true; meshes[k]=m; group.add(m); }
@@ -70,9 +71,17 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
 
   // miejsca chwytu na desce: [wzdłuż, strona palców +1 / pięt -1]
   const GRB={Melon:{f:[.08,-1]},Mute:{f:[.10,1]},Nosegrab:{f:[.39,0]},Seatbelt:{f:[-.38,.2]},Indy:{b:[-.05,1]},Stalefish:{b:[-.10,-1]},Crail:{b:[.39,0]},Tailgrab:{b:[-.39,0]},'Double Grab':{f:[.12,-1],b:[-.10,1]},'Rocket Air':{f:[.38,-.5],b:[.38,.5]},Truckdriver:{f:[.24,-1],b:[.10,-1]}};
-  // ustawienie ramion w stopniach: [odwiedzenie, w przód, łokieć] ręki z przodu i z tyłu (wzór: Trick Lab, licencja MIT)
-  // łokcie nigdy nie są proste, a ręce nie są lustrzane: przednia idzie w przód i w górę, tylna zostaje z tyłu (wzór: klip z Session)
-  const ARM={idle:[15,12,34,12,2,28],ride:[34,20,62,30,-4,56],load:[24,46,80,34,-8,64],pop:[60,42,58,48,-24,84],air:[96,28,80,40,-36,50],fall:[70,40,92,40,-20,66],land:[30,54,84,44,-6,66],grind:[74,30,72,62,0,84],man:[62,14,62,64,-6,62],brake:[56,24,64,50,-6,62],push:[34,14,60,32,8,62],rev:[52,18,72,54,0,76],wall:[62,26,62,52,-4,62],hop:[62,34,70,56,0,66]};
+  // Ułożenie rąk: kierunki ramienia i przedramienia w układzie klatki [góra, w stronę przodu deski, przed siebie],
+  // kolejno: ramię i przedramię ręki przedniej, ramię i przedramię ręki tylnej. Wzór: nagranie ruchu skatera, mocap.cs.cmu.edu, osoba 134
+  // (jazda 03, skręt 08, odpychanie 02, przysiad i skok 05). Lot złagodzony według klipu z Session.
+  const ARM={idle:[-.99,.10,.03,-.84,.08,.50,-.99,-.08,.06,-.82,-.02,.55],ride:[-.95,.24,-.10,-.76,.06,.62,-.95,-.20,.05,-.62,.02,.75],turn:[-.68,.69,-.24,-.57,.22,.79,-.76,-.61,.22,-.25,-.38,.89],
+    load:[-.92,.30,-.22,-.80,.14,.56,-.84,-.40,-.34,-.58,.06,.80],snap:[-.80,.58,.17,-.45,.22,.84,-.54,-.72,.40,.10,.25,.90],pop:[-.42,.88,.02,.16,.22,.94,-.27,-.93,.08,.12,-.35,.90],
+    air:[.22,.92,-.12,.24,.12,.94,.02,-.93,-.22,-.60,-.18,.78],fall:[-.06,.92,-.20,.18,.28,.92,-.26,-.88,-.28,-.60,-.36,.70],land:[-.72,.62,.02,-.46,.30,.82,-.70,-.62,-.10,-.42,-.30,.84],
+    grind:[-.30,.92,-.12,.06,.74,.62,-.42,-.88,-.16,-.16,-.78,.58],man:[-.46,.86,-.10,-.10,.66,.70,-.46,-.86,-.12,-.20,-.68,.66],brake:[-.66,.70,.06,-.36,.44,.82,-.72,-.66,.06,-.36,-.42,.82],
+    rev:[-.62,.76,-.10,-.20,.30,.92,-.62,-.74,.16,-.16,-.30,.92],wall:[-.48,.84,.10,-.10,.52,.82,-.62,-.74,.06,-.30,-.44,.84],hop:[-.30,.92,.06,.20,.50,.82,-.32,-.92,.02,.10,-.55,.82]};
+  // ręce w czasie jednego odepchnięcia, co 0,1 s: tylna ręka idzie do przodu, gdy noga odpycha się w tył
+  const PUSHARM=[[-.98,.13,-.17,-.90,.12,.41,-.97,-.14,-.19,-.69,.12,.72],[-.97,.14,-.17,-.90,.13,.42,-.96,-.15,-.24,-.64,.16,.75],[-.98,.14,-.16,-.88,.11,.46,-.95,-.14,-.27,-.66,.16,.73],[-.97,.19,-.16,-.83,.07,.55,-.97,-.18,-.15,-.64,.19,.74],[-.95,.30,-.09,-.81,.09,.58,-.95,-.27,.14,-.22,.34,.91],
+    [-.94,.34,.03,-.77,.09,.64,-.89,-.32,.33,.21,.36,.91],[-.92,.40,.05,-.70,.08,.71,-.82,-.25,.52,.43,.42,.80],[-.89,.46,-.01,-.63,.14,.76,-.82,-.10,.57,.52,.49,.71],[-.90,.41,-.14,-.62,.19,.76,-.89,-.02,.45,.47,.49,.73],[-.88,.35,-.31,-.68,.18,.71,-.94,.03,.34,.33,.50,.80]];
   let snap=false; const sm=(a,b,x)=>{x=Phys.clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
   const lag=(k,t,r,dt)=>an[k]=snap||an[k]===undefined?t:an[k]+(t-an[k])*(1-Math.exp(-dt*r));
   function spr(k,t,w,z,dt){ const v=k+'_'; if(snap||an[k]===undefined){an[k]=t;an[v]=0;return t;} const n=Math.max(1,Math.ceil(dt*w*3)),h=dt/n; for(let i=0;i<n;i++){ an[v]+=((t-an[k])*w*w-2*z*w*an[v])*h; an[k]+=an[v]*h; } return an[k]; }
@@ -94,10 +103,10 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
     snap=dt>=1; const cl=Phys.clamp, psi=S.yaw+S.visYaw, air=S.mode==='air', gnd=S.mode==='ground', gr=S.mode==='grind', wall=S.mode==='wall', st=S.stance, T=S.time;
     F.set(Math.cos(psi),0,-Math.sin(psi)); R.set(Math.sin(psi),0,Math.cos(psi)); Fa.copy(R).multiplyScalar(st); leftFront.v=st>0;
     if(!(dt>0))dt=1e-4;
-    if(an.st&&an.st!==st&&!snap){ for(const [a,b] of[['aF','aB'],['fF','fB'],['eF','eB'],['h0','h1']]) for(const e of['','_']){ const x=an[a+e]; an[a+e]=an[b+e]; an[b+e]=x; } for(const k of['tw','lz','hx','ln']) for(const e of['','_']) if(an[k+e])an[k+e]=-an[k+e]; const x=an.x0; an.x0=-an.x1; an.x1=-x; an.sl=-(an.sl||0); an.cx=-(an.cx||0); an.tilt=-(an.tilt||0); } an.st=st;
+    if(an.st&&an.st!==st&&!snap){ for(let n=0;n<6;n++) for(const e of['','_']){ const g=n%3===1?-1:1,x=an['A'+n+e]; an['A'+n+e]=g*(an['A'+(n+6)+e]||0); an['A'+(n+6)+e]=g*(x||0); } for(const [a,b] of[['h0','h1']]) for(const e of['','_']){ const x=an[a+e]; an[a+e]=an[b+e]; an[b+e]=x; } for(const k of['tw','lz','hx','ln']) for(const e of['','_']) if(an[k+e])an[k+e]=-an[k+e]; const x=an.x0; an.x0=-an.x1; an.x1=-x; an.sl=-(an.sl||0); an.cx=-(an.cx||0); an.tilt=-(an.tilt||0); } an.st=st;
     // ── deska ──
     { let sl=Math.atan(S.slope), dy=0; if(gnd){ const hF=World.ground(S.u+F.x*.215,S.v-F.z*.215),hB=World.ground(S.u-F.x*.215,S.v+F.z*.215); if(Math.abs(hF-hB)<.34&&Math.abs((hF+hB)/2-S.h)<.10){ sl=Math.atan2(hF-hB,.43); dy=(hF+hB)/2-S.h; } } lag('sl',gnd?sl:0,55,dt); lag('dy',gnd?dy:0,70,dt); } lag('cx',gnd?Math.atan(S.cross):0,20,dt);
-    q1.setFromEuler(e1.set(an.cx,psi,an.sl,'YZX')); lag('rl',S.rv?.17*Math.sin(Math.PI*Math.min(1,S.rv.T/S.rv.D)):0,40,dt); const steep=air&&S.popT<.34&&S.trick&&S.trick.popped&&!S.ep?(S.nollie?-1:1)*.42*sm(.015,.085,S.popT)*(1-sm(.13,.27,S.popT))*cl(Math.abs(S.bp)/.8,0,1):0; // 360 flip i jemu podobne (wzór: klip z Session): deska staje na tailu, obraca się prawie pionowo do ćwierci obrotu, w połowie leży kołami do góry, a kończy z nosem lekko w dół
+    q1.setFromEuler(e1.set(an.cx,psi,an.sl,'YZX')); lag('rl',S.rv?.17*Math.sin(Math.PI*Math.min(1,S.rv.T/S.rv.D)):0,40,dt); const steep=air&&S.popT<.34&&S.trick&&S.trick.popped&&!S.ep?(S.nollie?-1:1)*.08*sm(.015,.085,S.popT)*(1-sm(.13,.27,S.popT))*cl(Math.abs(S.bp)/.8,0,1):0; // 360 flip i jemu podobne (wzór: klip z Session): deska staje na tailu, obraca się prawie pionowo do ćwierci obrotu, w połowie leży kołami do góry, a kończy z nosem lekko w dół
     { const Q=S.flip, on=air&&!S.caught&&Q&&Q.rollT&&Math.abs(Q.yawT)>5&&!Q.sp; an.tr=on?Math.min(1,Math.abs(Q.yaw/Q.yawT)):-1; if(on)an.trT=0; else an.trT=(an.trT??9)+dt; }
     lag('sp',an.tr>=0?(S.nollie?-1:1)*curve(TRE,an.tr)-S.bp:steep,an.tr>=0?80:an.trT<.3?16:60,dt); q2.setFromEuler(e1.set(S.br+(an.cr||0),S.by,S.bp+an.sp+S.ep+(an.cp||0)+(S.man?0:an.rl),'YZX'));
     lag('wl',wall?1:0,16,dt); if(wall){ wn.set(S.wall.n[0],0,-S.wall.n[1]); an.wa=Math.asin(cl(wn.dot(R),-1,1)); } if(an.wl>.01){ e1.set((an.wa||0)*an.wl*.96,psi,wall?Math.atan2(S.vh,S.s)*.7*an.wl:0,'YZX'); q1.setFromEuler(e1); }
@@ -153,7 +162,7 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
       const lat=.195-.10*(1-contact)*sm(-.25,-.55,x), gx=S.u+F.x*x+Fa.x*lat,gz=-S.v+F.z*x+Fa.z*lat; hov.set(gx,Math.max(World.ground(gx,-gz),S.h-.2)+ANK+y+hb*.085,gz); bFoot.lerp(hov,sm(0,1,Math.min(1,pu*1.35))); an.hb=hb*pu; an.ap=ap*pu; } else an.hb=an.ap=0;
 
     // ── ciężar ciała: biodra na sprężynie, uginają się od prędkości lądowania ──
-    if(S.landT<(an.lT??9)-1e-6&&gnd&&!snap){ an.y_=(an.y_||0)-Math.min(3.4,S.impact*5.2); an.ld=S.impact; an.la=.10+.62*sm(.12,.85,S.impact); for(const k of['aF','aB'])an[k+'_']=(an[k+'_']||0)-S.impact*7; an.lx_=(an.lx_||0)+S.impact*3.2; } an.lT=S.landT;
+    if(S.landT<(an.lT??9)-1e-6&&gnd&&!snap){ an.y_=(an.y_||0)-Math.min(3.4,S.impact*5.2); an.ld=S.impact; an.la=.10+.62*sm(.12,.85,S.impact); for(const k of[0,3,6,9])an['A'+k+'_']=(an['A'+k+'_']||0)-S.impact*(k%6?6:4); an.lx_=(an.lx_||0)+S.impact*3.2; } an.lT=S.landT;
     if(air&&!an.wasAir) an.v0=Math.max(1.6,Math.abs(S.vh)); an.wasAir=air; if(air&&S.vh>an.v0)an.v0=S.vh;
     const pop=air&&S.popT<.12, tk=air?1-sm(.25,1.12,S.vh>0?Math.max(0,S.vh-1.1)/Math.max(.6,an.v0-1.1):(.1-S.vh)/(an.v0||2)):0; lag('tuck',pop?0:tk,24,dt);
     const RV=S.rv, rk=RV?cl(RV.T/RV.D,0,1):1; if(RV)an.rvd=RV.d; const hold=(air&&S.caught&&!S.plant)||!!S.load&&gnd, grabs=hold&&(i.lb||i.rb), land=gnd&&S.landT<.25+1.1*(an.la||0), ab=gnd?(an.la||0)*(1-sm(.22+.30*(an.la||0),.52+.85*(an.la||0),S.landT)):0, wob=Math.sin(T*3.1)*.6+Math.sin(T*5.3+1)*.4, sp=Math.abs(S.s);
@@ -173,7 +182,7 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
     if(an.wl>.01&&wn.lengthSq()){ tmp.copy(ft[0]).add(ft[1]).multiplyScalar(.5).addScaledVector(wn,.50).addScaledVector(UP,.52); hips.lerp(tmp,an.wl); }
 
     // ── tułów: pochylenie i skręt barków z bezwładnością ──
-    spr('lx',snp?.30:.24+(gnd&&S.load?1.25:.80)*Math.max(0,cr)*(1-pu)+(pop?.58:.95*ta)+(S.braking?.1:0)-(S.stall?.1:0)+(gr?.22:0)+(RV?.18:0),snp?18:12,.66,dt); spr('lz',.04+.20*pu+.88*eP+(S.man?-.16*S.man.d:0)-(S.load==='ollie'?.06:S.load==='nollie'?-.08:0)+(S.braking?-.18:0),10,.7,dt);
+    spr('lx',snp?.30:.27+(gnd&&S.load?.95:.72)*Math.max(0,cr)*(1-pu)+(pop?.42:.62*ta)+(S.braking?.1:0)-(S.stall?.1:0)+(gr?.22:0)+(RV?.18:0),snp?18:12,.66,dt); spr('lz',.04+.20*pu+.88*eP+(S.man?-.16*S.man.d:0)-(S.load==='ollie'?.06:S.load==='nollie'?-.08:0)+(S.braking?-.18:0),10,.7,dt);
     const turn=(i.lt-i.rt), tw=.38+.98*pu+(air?.10+.24*ta:0)+(RV?-1.15*Math.sin(Math.PI*Math.min(1,rk))*RV.d*st*RV.A/Math.PI:0)+(gnd&&!S.load?turn*.42*st*Math.min(1,sp/1.5):0)-(S.load?turn*.50*st*sm(0,.2,S.wind):0)+(air?cl(S.spin*st*.15,-.95,.95)-(an.w0>.3?.34*(an.sc||0)*st:0):0)+cl(Phys.wrap(S.by)*st*(gr?.78:S.braking?.62:air&&S.caught?.4:0),-1.25,1.25); spr('tw',tw,RV?22:air?13:10,.74,dt); const lt=an.tw*.8*(1-pu), lF=Math.cos(lt), lS=Math.sin(lt);
     const up=dn.copy(upv).addScaledVector(Fa,an.lx*lF+an.tk*.75).addScaledVector(F,an.lx*lS+an.lz+an.tk*an.gx*1.5).addScaledVector(R,an.ln*.24).addScaledVector(wn,an.wl*.35).normalize();
     const neck=joints[J.neck].copy(hips).addScaledVector(up,NK);
@@ -181,15 +190,17 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
     ax.copy(F).multiplyScalar(Math.cos(an.tw)).addScaledVector(Fa,-Math.sin(an.tw)); ax.addScaledVector(up,-ax.dot(up)).normalize();
 
     // ── ręce: równowaga, zamach przy wybiciu, opóźnienie przy lądowaniu ──
-    const A=RV?ARM.rev:pu>.4?ARM.push:snp?ARM.pop:wall?ARM.wall:hj||cv?ARM.hop:gr?ARM.grind:air?(S.popT<.17?ARM.pop:S.vh>-1.7?ARM.air:ARM.fall):S.load?ARM.load:S.man?ARM.man:S.braking?ARM.brake:land&&(an.ld||0)>.2?ARM.land:sp<.35?ARM.idle:ARM.ride;
-    const wb=(gr||S.man?11:2.2)*wob, stp=Math.abs(S.steer)*20*Math.min(1,sp/2)*(gnd?1:0), ph=P>=0?Math.sin((P-.17)/.76*Math.PI*2):0, w=snp?22:S.popT<.2&&air?19:air?14:10, z=.52;
-    const aF=spr('aF',(A[0]+wb+stp)*D2,w,z,dt), fF=spr('fF',(A[1]-pu*44*ph+pu*14)*D2,w,z,dt), eF=spr('eF',(A[2]+pu*14)*D2,w,.8,dt), aB=spr('aB',(A[3]-wb+stp)*D2,w*.92,z,dt), fB=spr('fB',(A[4]+pu*52*ph+pu*10)*D2,w*.92,z,dt), eB=spr('eB',(A[5]+pu*14)*D2,w,.8,dt);
-    // luz: przy spokojnej jeździe ręce lekko pływają i odpowiadają na przyspieszenie, a łokieć spóźnia się za barkiem
-    const lz=(gnd&&!S.load&&pu<.3?1:.35)*D2, cy=lag('cy',(S.s-(an.ps??S.s))/Math.max(dt,.004),4,dt); an.ps=S.s; const sw=cl(cy*2.2,-9,9)*lz;
-    const LF=aF+3.2*Math.sin(T*1.13)*lz, GF=fF+5*Math.sin(T*.83+.6)*lz-sw, EF=Math.max(.35,eF+7*Math.sin(T*.71+2)*lz-cl(an.fF_*.07,-.3,.3)), LB=aB+3.2*Math.sin(T*.97+2.1)*lz, GB=fB+5*Math.sin(T*.77+3.4)*lz-sw, EB=Math.max(.35,eB+7*Math.sin(T*.64+.4)*lz-cl(an.fB_*.07,-.3,.3));
-    const shr=a=>.045*sm(.7,1.6,a);
+    const A=RV?ARM.rev:snp?ARM.snap:wall?ARM.wall:hj||cv?ARM.hop:gr?ARM.grind:air?(S.popT<.13?ARM.pop:S.vh>-1.7?ARM.air:ARM.fall):S.load?ARM.load:S.man?ARM.man:S.braking?ARM.brake:land&&(an.ld||0)>.2?ARM.land:sp<.35?ARM.idle:ARM.ride;
+    // luz: ręce lekko pływają, odpowiadają na przyspieszenie, a przedramię spóźnia się za ramieniem
+    const lz=gnd&&!S.load&&pu<.3?1:.35, cy=lag('cy',(S.s-(an.ps??S.s))/Math.max(dt,.004),4,dt), sw=cl(cy*.04,-.16,.16)*lz; an.ps=S.s;
+    const wb=(gr||S.man?.17:.03)*wob, stp=A===ARM.ride?cl(Math.abs(S.steer)*Math.min(1,sp/2),0,1)*.8:0, w=snp?20:S.popT<.2&&air?17:air?12:9;
+    const pt=P<0?-1:P<.17?P/.17*2.3:2.3+(P-.17)*11.5, p0=Math.min(8,Math.floor(Math.max(0,pt))), pk=cl(pt-p0,0,1);
+    for(let n=0;n<12;n++){ let v=A[n]+(ARM.turn[n]-A[n])*stp; if(pu>.02&&pt>=0)v+=(PUSHARM[p0][n]+(PUSHARM[p0+1][n]-PUSHARM[p0][n])*pk-v)*Math.min(1,pu*1.3); const c=n%3, fo=n%6>2; if(c===0)v+=(n<6?1:-1)*wb+(fo?.05:.02)*lz*Math.sin(T*(.7+n*.05)+n); if(c===2)v+=(fo?.07:.04)*lz*Math.sin(T*(.8+n*.04)+n*2)-sw*(fo?1.4:1); spr('A'+n,v,fo?w*.85:w,.62,dt); }
+    const el0=n=>Math.acos(cl(-an['A'+n]/(Math.hypot(an['A'+n],an['A'+(n+1)],an['A'+(n+2)])||1),-1,1)), shr=a=>.045*sm(.7,1.6,a), aF=el0(0), aB=el0(6);
     joints[J.shF].copy(neck).addScaledVector(ax,SHW-.015*sm(.7,1.6,aF)).addScaledVector(up,-SHD+shr(aF)).addScaledVector(face,SHZ); joints[J.shB].copy(neck).addScaledVector(ax,-SHW+.015*sm(.7,1.6,aB)).addScaledVector(up,-SHD+shr(aB)).addScaledVector(face,SHZ);
-    tmp.copy(up).multiplyScalar(-.45).addScaledVector(UP,-.55).normalize(); const arm=(h,s,sg,a,f,e)=>{ e=cl(e,.08,2.3); const L=Math.sqrt(AU*AU+AF*AF+2*AU*AF*Math.cos(e)); joints[h].copy(joints[s]).addScaledVector(tmp,L*Math.cos(a)*Math.cos(f)).addScaledVector(ax,sg*L*Math.sin(a)).addScaledVector(face,L*Math.sin(f)*Math.max(.35,Math.cos(a))); }; arm(J.haF,J.shF,1,LF,GF,EF); arm(J.haB,J.shB,-1,LB,GB,EB);
+    aU.copy(up).multiplyScalar(.4).addScaledVector(UP,.6).normalize(); aX.copy(ax).addScaledVector(aU,-ax.dot(aU)).normalize(); aZ.copy(face).addScaledVector(aU,-face.dot(aU)).addScaledVector(aX,-face.dot(aX)).normalize();
+    const seg=(o,a,n,L)=>{ tmp.set(0,0,0).addScaledVector(aU,an['A'+n]).addScaledVector(aX,an['A'+(n+1)]).addScaledVector(aZ,an['A'+(n+2)]).normalize(); joints[o].copy(joints[a]).addScaledVector(tmp,L); };
+    seg(J.elF,J.shF,0,AU); seg(J.haF,J.elF,3,AF); seg(J.elB,J.shB,6,AU); seg(J.haB,J.elB,9,AF);
     // głowa: patrzy tam, dokąd jedzie, przed trikiem na deskę
     { const v=Math.hypot(S.vu,S.vv); tmp.copy(F); if(air&&v>.8)tmp.set(S.vu/v,0,-S.vv/v); const w=S.load?.45:air?.38:gr?.18:sp<.35?.55:.22, dw=S.load?.50:air?.58-.2*an.tuck:gr?.36:pu>.3?.18:.20; tmp.multiplyScalar(1-w*.6).addScaledVector(Fa,w).addScaledVector(UP,-dw); if(sp<.35&&gnd&&!S.load)tmp.addScaledVector(ax,Math.sin(T*.37)*.35); tmp.normalize(); const k=snap?1:1-Math.exp(-dt*9); look3.lerp(tmp,k).normalize(); }
     joints[J.head].copy(neck).addScaledVector(tmp.copy(up).addScaledVector(UP,.55+.8*an.tk).normalize(),.172).addScaledVector(face,.022);
@@ -199,7 +210,8 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
       // ręka omija nogi: sięga przed ciałem albo za nim
       const reach=(j,a,g)=>{ const h=joints[j]; h.lerp(pt(a,tmp),g*.97); if(a[1]<0)return; const d=tmp.copy(h).sub(hips).dot(Fa), m=.24*g*cl((h.y-hips.y+.62)/.25,0,1); if(d<m) h.addScaledVector(Fa,m-d); };
       if(gF>.02) reach(J.haF,gf,gF); if(gB>.02) reach(J.haB,gb,gB); }
-    lag('eu',air?(S.vh>-1.5?.9:.3):RV?.5:0,air?14:9,dt); const pl=hov.copy(face).multiplyScalar(-.55).addScaledVector(UP,-.55+1.25*an.eu); _d1.copy(pl).addScaledVector(ax,.75-.4*an.eu); ik(joints[J.shF],joints[J.haF],AU,AF,_d1,joints[J.elF]); _d1.copy(pl).addScaledVector(UP,-.95*an.eu).addScaledVector(ax,-.75+.4*an.eu); ik(joints[J.shB],joints[J.haB],AU,AF,_d1,joints[J.elB]);
+    // chwyt przesuwa dłoń, więc łokieć liczy się wtedy od nowa
+    { const pl=hov.copy(face).multiplyScalar(-.55).addScaledVector(UP,-.2); if(an.gL>.02||an.gR>.02) for(const [s,h,e,g] of[[J.shF,J.haF,J.elF,.6],[J.shB,J.haB,J.elB,-.6]]){ _d1.copy(pl).addScaledVector(ax,g); ik(joints[s],joints[h],AU,AF,_d1,joints[e]); } }
 
     // ── nogi ──
     // miednica skręca się w połowie między stopami a barkami
@@ -207,17 +219,19 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
     // biodra nie wyżej, niż pozwala noga stojąca na desce lub na ziemi
     for(const [f,s,w] of[[ft[0],1,1],[bFoot,-1,contact?1:1-pu]]){ if(w<.05||an.w0>.5)continue; const hx=hips.x+tmp.x*HW*s-f.x,hz=hips.z+tmp.z*HW*s-f.z,m=.792*.792-hx*hx-hz*hz,y=f.y+Math.sqrt(Math.max(.01,m)); if(hips.y>y){ const d=Math.min((hips.y-y)*w,s<0&&pu>.05?.035:9); hips.y-=d; for(const j of[1,2,3,4,5,6,7,8])joints[j].y-=d; } }
     joints[J.hiF].copy(hips).addScaledVector(tmp,HW); joints[J.hiB].copy(hips).addScaledVector(tmp,-HW);
+    // Kostka przechyla się na bok najwyżej o ok. 32 stopnie od linii nogi. Przy stromej desce but opiera się krawędzią podeszwy, zamiast stawać razem z deską.
+    { const bu=nrm.set(0,1,0).applyQuaternion(board.q); if(bu.y<.2)bu.set(0,1,0); for(const [f,j,k,w] of[[ft[0],J.hiF,0,at0],[bFoot,J.hiB,1,at1*(1-pu)]]){ const o=footUp[k].set(0,1,0).lerp(bu,w).normalize(); leg.copy(joints[j]).sub(f).normalize(); const a=o.angleTo(leg), m=.56; if(w>.3&&a>m){ hov.copy(o); o.lerp(leg,1-Math.sin(m)/Math.sin(Math.min(1.5,a))*.999).normalize(); f.addScaledVector(o,ANK).addScaledVector(hov,-ANK+.045*Math.sin(hov.angleTo(o))); } } }
     joints[J.anF].copy(ft[0]); joints[J.anB].copy(bFoot);
     // kierunek palców
     tmp.set(0,0,st).applyQuaternion(board.q); const tF=_d1.copy(Fa).lerp(tmp,at0*.999).normalize().addScaledVector(F,(S.load==='ollie'?.75:.42)+1.7*pu+.55*(an.kk||0)*(an.fi===0?1:0)).normalize(), tB=_d2.copy(Fa).lerp(tmp,at1*(1-pu)).normalize().multiplyScalar(1-.72*pu).addScaledVector(F,-.04+2.4*pu).normalize();
-    { const bu=tmp.set(0,1,0).applyQuaternion(board.q); if(bu.y<.2)bu.set(0,1,0); footUp[0].set(0,1,0).lerp(bu,at0).normalize(); footUp[1].set(0,1,0).lerp(bu,at1*(1-pu)).normalize(); toe[0]=an.h0*at0; toe[1]=Math.max(an.h1*at1*(1-pu),(an.hb||0)*.9)+(fly?.25*an.w1:0); if((an.ap||0)>.01){ const a=an.ap*1.05,c=Math.cos(a),q=Math.sin(a); tB.addScaledVector(footUp[1],-tB.dot(footUp[1])).normalize(); hov.copy(tB); tB.multiplyScalar(c).addScaledVector(footUp[1],-q); footUp[1].multiplyScalar(c).addScaledVector(hov,q); } [[tF,0],[tB,1]].forEach(([t,k])=>{ t.addScaledVector(footUp[k],-t.dot(footUp[k])).normalize(); if(toe[k]>.01){ const a=toe[k]*.62,c=Math.cos(a),s=Math.sin(a); hov.copy(t); t.multiplyScalar(c).addScaledVector(footUp[k],-s); footUp[k].multiplyScalar(c).addScaledVector(hov,s); } }); }
+    { toe[0]=an.h0*at0; toe[1]=Math.max(an.h1*at1*(1-pu),(an.hb||0)*.9)+(fly?.25*an.w1:0); if((an.ap||0)>.01){ const a=an.ap*1.05,c=Math.cos(a),q=Math.sin(a); tB.addScaledVector(footUp[1],-tB.dot(footUp[1])).normalize(); hov.copy(tB); tB.multiplyScalar(c).addScaledVector(footUp[1],-q); footUp[1].multiplyScalar(c).addScaledVector(hov,q); } [[tF,0],[tB,1]].forEach(([t,k])=>{ t.addScaledVector(footUp[k],-t.dot(footUp[k])).normalize(); if(toe[k]>.01){ const a=toe[k]*.62,c=Math.cos(a),s=Math.sin(a); hov.copy(t); t.multiplyScalar(c).addScaledVector(footUp[k],-s); footUp[k].multiplyScalar(c).addScaledVector(hov,s); } }); }
     // stopy oderwane od deski: palce opadają w dół
     [[tF,0,an.w0],[tB,1,an.w1]].forEach(([t,k,w])=>{ const a=(k?.42:.50)*w*(1-(k===an.fi?.5*(an.kk||0):0)); if(!air||a<.02)return; const c=Math.cos(a),q=Math.sin(a); hov.copy(t); t.multiplyScalar(c).addScaledVector(footUp[k],-q); footUp[k].multiplyScalar(c).addScaledVector(hov,q); });
     ik(joints[J.hiF],joints[J.anF],LT,LS,hov.copy(tF).multiplyScalar(.6).addScaledVector(Fa,.55*(1-.8*pu)).addScaledVector(F,.12+.8*pu+.95*ta),joints[J.knF]); ik(joints[J.hiB],joints[J.anB],LT,LS,hov.copy(tB).multiplyScalar(.5).addScaledVector(Fa,.55*(1-pu)).addScaledVector(F,-.10+pu*.9-.95*ta).addScaledVector(UP,-.7*pu),joints[J.knB]);
     joints[J.toF].copy(joints[J.anF]).addScaledVector(tF,.15); joints[J.toB].copy(joints[J.anB]).addScaledVector(tB,.15);
     if(bMesh)bMesh.wheels.forEach(w=>w.rotation.z-=S.s*dt/.0265*(S.mode==='bail'?0:1));
   }
-  const _d1=V(),_d2=V();
+  const _d1=V(),_d2=V(), aU=V(),aX=V(),aZ=V(), leg=V();
 
   // ── chód i bieg: krok liczony z fazy w fizyce, deska niesiona pod prawą ręką ──
   const wk={}, D=V(), RT=V(), bm=new THREE.Matrix4(), bx=V(), by=V(), bz=V();
@@ -281,6 +295,9 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
       const g=World.ground(board.pos.x,-board.pos.z); if(g>board.pos.y+.2){ board.pos.x=ox;board.pos.z=oz;bv.v.x*=-.4;bv.v.z*=-.4; } else if(board.pos.y<g+.01){ board.pos.y=g+.01; if(bv.v.y<-1){bv.v.y*=-.32;bv.w.multiplyScalar(.6);} else {bv.v.y=0;} bv.v.x*=.985;bv.v.z*=.985; e1.setFromQuaternion(board.q,'YZX'); const flip=Math.abs(e1.x)>Math.PI/2?Math.PI:0; q2.setFromEuler(new THREE.Euler(flip,e1.y,0,'YZX')); board.q.slerp(q2,.12); bv.w.multiplyScalar(.93); if(flip)board.pos.y=g+.0; }
     } }
   const cv1=V(), mx=V(),my=V(),mz=V(),up1=V(),pv=V(),cz=V(),QA=new THREE.Quaternion(),QB=new THREE.Quaternion(),MM=new THREE.Matrix4(),MR=new THREE.Matrix4(),ONE=V(1,1,1);
+  // Rękaw w barku: sam obrót do łokcia, a skręt wokół ramienia tylko w połowie. Pełny skręt zwijał materiał przy barku.
+  const s0=V(),s1=V(),sq=new THREE.Quaternion();
+  function shoulder(s,dir,pl){ const m=MR.copy(bw[I('chest')]).multiply(bi[I('chest')]).multiply(uaB[s]); s0.setFromMatrixColumn(m,1).normalize(); s1.setFromMatrixColumn(m,2).normalize(); const d=_p1.copy(dir).normalize(); s1.applyQuaternion(sq.setFromUnitVectors(s0,d)); s0.copy(pl).addScaledVector(d,-pl.dot(d)).normalize(); return s0.dot(s1)<-.95?pl:s1.add(s0); }
   const I=n=>BN.indexOf(n), setB=(n,m)=>bw[I(n)].copy(m);
   function mixB(n,a,b,t,p){ QA.setFromRotationMatrix(bw[I(a)]); QB.setFromRotationMatrix(bw[I(b)]); bw[I(n)].compose(p,QA.slerp(QB,t),ONE); }
   function render(){
@@ -293,7 +310,7 @@ deck:[['Etam Moon','deck_moon'],['Etam Woodlogo','deck_wood'],['Etam Maska','dec
     // głowa patrzy w stronę jazdy, najwyżej ok. 80 stopni od klatki
     my.copy(joints[2]).sub(nk).normalize(); if(stat)mz.copy(face); else { mz.copy(look3); const d=mz.dot(face); if(d<.22){ mz.addScaledVector(face,.22-d).normalize(); } mz.addScaledVector(face,.28); my.addScaledVector(mz,-.35*my.dot(mz)).normalize(); } mz.addScaledVector(my,-mz.dot(my)*(stat?1:.55)).normalize(); mx.crossVectors(my,mz).normalize(); my.crossVectors(mz,mx).normalize(); _b.copy(joints[2]).sub(nk).normalize(); MM.makeBasis(mx,my,mz); MM.setPosition(_c.copy(nk).addScaledVector(_b,HDY).addScaledVector(face,.020)); setB('head',MM); mixB('neck','chest','head',.45,nk);
     for(const [s,sh,el,ha,hi,kn,an2,to] of [[L,3,4,5,9,10,11,12],[Rr,6,7,8,13,14,15,16]]){
-      const a=joints[sh],b=joints[el],c=joints[ha]; pole(a,b,c,_a); if(_a.lengthSq()<4e-4)_a.copy(face).multiplyScalar(-1).addScaledVector(up1,-.4); setB('ua'+s,frame3(MM,a,_b.copy(b).sub(a),_a)); setB('fa'+s,frame3(MM,b,_b.copy(c).sub(b),_a)); 
+      const a=joints[sh],b=joints[el],c=joints[ha]; pole(a,b,c,_a); if(_a.lengthSq()<4e-4)_a.copy(face).multiplyScalar(-1).addScaledVector(up1,-.4); _b.copy(b).sub(a); setB('ua'+s,frame3(MM,a,_b,shoulder(s,_b,_a))); setB('fa'+s,frame3(MM,b,_b.copy(c).sub(b),_a)); 
       // nadgarstek: dłoń opada, gdy przedramię jest poziomo, a przy opuszczonej ręce lekko zgina się do przodu
       _b.normalize(); _a.normalize(); _b.addScaledVector(UP,-.62*(1-Math.abs(_b.y))).addScaledVector(_a,-.26); setB('hd'+s,frame3(MM,c,_b,_a));
       const H=joints[hi],K=joints[kn],A=joints[an2],T=joints[to], k=s===L?0:1; mz.copy(T).sub(A).normalize(); pole(H,K,A,_a); if(_a.lengthSq()<2.5e-3){ const w=Math.sqrt(_a.lengthSq()/2.5e-3); _a.normalize().multiplyScalar(w).addScaledVector(mz,(1-w)); } setB('th'+s,frame3(MM,H,_b.copy(K).sub(H),_a)); setB('sh'+s,frame3(MM,K,_b.copy(A).sub(K),_a));

@@ -105,7 +105,7 @@ const Phys = ((W) => {
       slideOut(clamp(i.lt-i.rt,-1,1),true); const k=(i.rt-i.lt); const lft=S.so?[-Math.sin(g.travel),Math.cos(g.travel)]:[-Math.sin(S.yaw),Math.cos(S.yaw)]; let o=-k*1.4; if(Math.abs(k)<.2&&g.out) { vu+=g.out[0]*.55; vv+=g.out[1]*.55; } vu+=lft[0]*o; vv+=lft[1]*o; S.grindCd=.28; }
     else { vu=f[0]*S.s-Math.sin(S.yaw)*S.lat; vv=f[1]*S.s+Math.cos(S.yaw)*S.lat; vh=S.s*S.slope+vPop; }
     S.offG=S.mode==='grind'; S.vu=vu;S.vv=vv;S.vh=vh; S.mode='air'; S.airT=0; S.popT=0; S.nollie=nol; S.caught=true; S.tweakArmed=false; S.spinAcc=0; S.air0=S.h;
-    S.spinK=1+.6*clamp((S.wind-.15)/.12,0,1); S.spin=(i.lt-i.rt)*(S.spinK>1.05?7.2:3.1)*cfg.spin; S.wp=(nol?-1:1)*23; if(S.so){ S.so.wound=S.spinK>1.05; S.spin=0; } S.load=null; S.man=null; S.push=-1; S.visYaw=0;
+    S.spinK=1+.6*clamp((S.wind-.15)/.12,0,1); S.spin=(i.lt-i.rt)*(S.spinK>1.05?7.2:3.1)*cfg.spin; S.wp=(nol?-1:1)*16; if(S.so){ S.so.wound=S.spinK>1.05; S.spin=0; } S.load=null; S.man=null; S.push=-1; S.visYaw=0;
     S.g=null; S.snap=null; S.trick={flips:0,shuv:0,body:0,nollie:nol,sw,popped:true}; S.ep=0; S.lateK=0; S.lateN=false; S.late=null; S.grabT=0; S.oneT=0; S.plant=null; S.stall=null; S.wall=null; S.grabFree=!(i.lb||i.rb);
     if(kind&&kind!=='Pressure'&&kind!=='Impossible'){ S.trick.plant=kind; S.plant={k:kind,T:0,u:S.u,v:S.v,h:S.h}; if(kind!=='No Comply') S.trick.nollie=false; }
     S.flip={roll:0,rollT:0,yaw:0,yawT:0,pit:0,pitT:0,vf:nol?bv:fv,vs:scoop||0,open:!kind&&!ollie,plain:!!plain,alt,sp:false};
@@ -457,7 +457,7 @@ const Phys = ((W) => {
       }
     }
     // pochylenie deski: strzał z tailu, potem przednia stopa poziomuje
-    let pt=0; if(S.caught&&S.popT>.16&&!S.grabbing){ const H=stickShape(front,back), lead=Math.cos(S.yaw-Math.atan2(S.vv,S.vu)); const near=S.near||timeLeft()>.16; if(H.tail) pt=H.dn&&near?.5:.3; else if(H.nose) pt=S.popT<(H.up?.2:.3)?0:S.near?-.28:H.up?-.42*clamp((S.popT-.2)/.28,0,1):-.07; if(!near) pt=0; if(H.up&&S.bp<-.24&&S.trick&&!S.offG) S.trick.bone=(S.trick.bone||0)+DT; if(S.near&&Math.hypot(S.vu,S.vv)>.8) pt*=clamp(lead*2,-1,1); }   // przy krawędzi w dół = tył deski, także po obrocie o 180
+    let pt=0; if(S.caught&&S.popT>.16&&!S.grabbing){ const H=stickShape(front,back), lead=Math.cos(S.yaw-Math.atan2(S.vv,S.vu)); const near=S.near||timeLeft()>.16; if(H.tail) pt=H.dn&&near?.5:.3; else if(H.nose) pt=S.popT<(H.up?.2:.3)?0:S.near?-.24:H.up?-.26*clamp((S.popT-.2)/.28,0,1):0; if(!near) pt=0; if(H.up&&S.bp<-.14&&S.trick&&!S.offG) S.trick.bone=(S.trick.bone||0)+DT; if(S.near&&Math.hypot(S.vu,S.vv)>.8) pt*=clamp(lead*2,-1,1); }   // przy krawędzi w dół = tył deski, także po obrocie o 180
     const sp=Math.hypot(S.vu,S.vv); 
     S.wp+=((pt-S.bp)*170-S.wp*17.5)*DT; S.bp=clamp(S.bp+S.wp*DT,-1.22,1.22);
     // ruch
