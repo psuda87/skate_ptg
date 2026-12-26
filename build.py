@@ -1,6 +1,6 @@
 import os,sys
 r=os.path.dirname(os.path.abspath(__file__)); s=lambda p:open(os.path.join(r,p),encoding='utf-8').read()
-h=s('src/index.src.html'); js=['world.js','physics.js','tricks.js','pad.js','body.js','board.js','assets.js','gfx.js','skater.js','scene.js','audio.js','main.js']; os.makedirs(r+'/dist/web',exist_ok=True)
+h=s('src/index.src.html'); js=['world.js','bus.js','physics.js','tricks.js','pad.js','body.js','board.js','deck.js','assets.js','gfx.js','skater.js','scene.js','audio.js','main.js']; os.makedirs(r+'/dist/web',exist_ok=True)
 import base64
 def assets():
     o=[]

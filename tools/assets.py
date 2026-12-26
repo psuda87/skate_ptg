@@ -24,20 +24,16 @@ def tile2(a,s):  # powiel 2x2 z obrotami, bez widocznego powtórzenia skali
     return np.tile(a,(2,2,1)) if s==a.shape[0]*2 else a
 do=lambda n:not want or n in want
 G=raw('Granite002A_c').astype(np.float32).mean(-1)
-if do('tile'):   # płyty granitowe placu: 4,8 m = 8x8 płyt 60 cm, każda z innym wycinkiem kamienia
-    S=2048;n=8;p=S//n; wear=rs(raw('large_floor_tiles_02_c'),1024).mean(-1); wear=np.tile(wear-blur(wear,60),(2,2)); g=rs(raw('Granite002A_c'),512).mean(-1); g=(g-g.mean())/g.std()
-    C=np.zeros((S,S,3),np.float32); H=np.zeros((S,S),np.float32); Rg=np.zeros((S,S),np.float32)
-    yy,xx=np.mgrid[0:p,0:p]; e=np.minimum(np.minimum(xx,p-1-xx),np.minimum(yy,p-1-yy)).astype(np.float32)
-    for i in range(n):
-        for j in range(n):
-            o=rng.integers(0,256,2); q=np.rot90(g[o[0]:o[0]+p,o[1]:o[1]+p],rng.integers(4)); w=wear[i*p:(i+1)*p,j*p:(j+1)*p]
-            t=np.array([157,156,154.])+rng.normal(0,7)+np.array([2,0,-2.5])*rng.normal(0,1); j_=1-np.clip((e-1.2)/1.8,0,1); ed=np.exp(-e/14)
-            v=q*7.5+w*.55-ed*13; c=t+v[...,None]; c=c*(1-j_[...,None]*.62)+np.array([48,45,40.])*j_[...,None]*.62; C[i*p:(i+1)*p,j*p:(j+1)*p]=c
-            H[i*p:(i+1)*p,j*p:(j+1)*p]=-j_*2.2+q*.05+(xx*rng.normal(0,.004)+yy*rng.normal(0,.004)); Rg[i*p:(i+1)*p,j*p:(j+1)*p]=98+rng.normal(0,9)+q*6+ed*45+j_*90-w*.5
-    m=fbm(S,170); C+=np.minimum(m,0)[...,None]*np.array([7,7.5,8.5]); Rg+=np.maximum(-m,0)*22
-    for _ in range(260):  # odpryski i plamki gumy
-        x,y=rng.integers(4,S-12,2); r=rng.integers(2,6); C[y:y+r,x:x+r]*=rng.uniform(.62,.85)
-    save('tile_c',C,82); save('tile_n',pack(nfromh(H,.9),np.clip(Rg,40,250)),84,0)
+def spots(S,r,cut,k,seed):  # plamki ziaren: próg na szumie dwóch skal, wynik 0..1
+    g=np.random.default_rng(seed); n=blur(g.standard_normal((S,S)).astype(np.float32),r); m=blur(g.standard_normal((S,S)).astype(np.float32),r*4.5); n=n/n.std()+.45*m/m.std(); return 1/(1+np.exp(-(n-cut)*k))
+if do('tile'):   # sam kamień, 1,2 m na powtórzenie; podział na płyty, fugi i odcienie rysuje shader (Gfx.patch, opcja floor)
+    S=1024; g=rs(raw('Granite002A_c'),1024).mean(-1); g=(g-g.mean())/g.std()
+    # drobnoziarnisty, jasnoszary: główny plac
+    d=spots(S,1.7,.75,2.4,1); l=spots(S,2.6,.7,2.2,2); C=np.full((S,S,3),1.,np.float32)*np.array([158,158,157.]); C+=(d*-30+l*17)[...,None]+g[...,None]*5+fbm(S,60)[...,None]*2.2; save('tile_c',C,84)
+    save('tile_n',pack(nfromh(l*.5-d*.8+g*.12,.55),np.clip(116+d*26+g*5,60,240)),84,0)
+if do('plate'):  # gruby granit przy pomniku: jasne tło, skupiska granatowoszarych i kremowych ziaren
+    S=1024; d=spots(S,2.5,.12,3.4,3); k=spots(S,1.5,1.15,4,4); l=spots(S,3.1,.95,3,5); t=lambda a:a[...,None]
+    C=np.full((S,S,3),1.,np.float32)*np.array([170,171,168.]); C=C*(1-t(d))+np.array([96,101,110.])*t(d); C=C*(1-t(l)*.6)+np.array([190,187,176.])*t(l)*.6; C=C*(1-t(k)*.75)+np.array([58,62,70.])*t(k)*.75; C+=fbm(S,70)[...,None]*3; save('plate_c',C,84)
 if do('conc'):
     c=j2('Concrete012','Color',1024); c=level(sat(c,.45),(170,166,158),1.0); m=fbm(1024,90); c+=np.minimum(m,0)[...,None]*8; save('conc_c',c,82); n=j2('Concrete012','NormalGL',1024); r=j2('Concrete012','Roughness',1024); save('conc_n',pack(n,np.clip(level(r[...,0:1],(190,),1)[...,0],120,250)),84,0)
 if do('wall'):   # boki murków: smugi zacieków, od dołu ciemniejsze (v=1 to góra)
@@ -48,13 +44,6 @@ if do('gran'):   # okładzina murków: bloki granitu 1,2 m, 2,4 m na powtórzeni
         for i in range(2):
             a=slice(i*512,(i+1)*512); b=slice(j*512,(j+1)*512); C[a,b]=np.array([150,149,147.])+rng.normal(0,5)
     C+=g[...,None]*11; x=np.arange(S)%512; k=np.exp(-np.minimum(x,511-x)/1.6); C*=1-.55*k[None,:,None]; H=H-2*k[None]; m=fbm(S,60); C+=np.minimum(m,.3)[...,None]*np.array([6,6.3,7]); save('gran_c',C,80); save('gran_n',pack(nfromh(H,.9),np.clip(R-m*14,70,240)),82,0)
-if do('slab'):   # okładzina pomnika: rzędy ciosów, 4 rzędy na powtórzenie
-    S=1024; b=rs(raw('Concrete031_c'),1024).mean(-1); b=(b-b.mean())/b.std(); f=fbm(S,30); g=np.tile(rs(raw('Granite002A_c'),512).mean(-1),(2,2)); g=(g-g.mean())/g.std(); C=np.zeros((S,S,3),np.float32); H=np.zeros((S,S),np.float32); yy,xx=np.mgrid[0:S,0:S]
-    for r in range(4):
-        wd=[(0,300),(300,560),(560,1024)] if r%2 else [(0,460),(460,760),(760,1024)]
-        for (a,z) in wd:
-            sl=(slice(r*256,(r+1)*256),slice(a,z)); ox=rng.integers(S); tx=np.roll(b,ox,1)[sl]; C[sl]=np.array([139,136,131.])+rng.normal(0,9)+(tx*8)[...,None]; ey=np.minimum(yy[sl]-r*256,(r+1)*256-1-yy[sl]); ex=np.minimum(xx[sl]-a,z-1-xx[sl]); k=np.exp(-np.minimum(ex,ey)/2.2); C[sl]*=(1-.6*k)[...,None]; H[sl]=-3*k+rng.normal(0,.5)
-    C+=f[...,None]*3.5+g[...,None]*5; dr=np.clip(blur(np.tile(rng.standard_normal((1,S)),(S,1)).astype(np.float32),3),None,0); C+=(dr/abs(dr).max()*30)[...,None]; save('slab_c',C,80); save('slab_n',pack(nfromh(H+f*.25+g*.05,.8),np.clip(196+f*9,120,250)),82,0)
 if do('grass'):
     a=j2('Ground037','Color',1024); b=j2('Grass004','Color',1024); m=1/(1+np.exp(-(fbm(1024,80)*2.2+.4)))[...,None]; c=a*(1-m)+b*m*1.15; c=sat(c,.72)*np.array([1.02,.96,.92]); save('grass_c',c,78); save('grass_n',pack(j2('Ground037','NormalGL',1024)*(1-m)+j2('Grass004','NormalGL',1024)*m,np.full((1024,1024),225.)),76,0)
 if do('forest'): save('forest_c',rs(raw('leaves_forest_ground_c'),1024)*.92,78); save('forest_n',pack(rs(raw('leaves_forest_ground_n'),1024),rs(raw('leaves_forest_ground_r'),1024)[...,0]),76,0)

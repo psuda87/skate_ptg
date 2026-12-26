@@ -1,3 +1,4 @@
+require('./murek.js');
 const P=require(process.argv[2]||'../src/physics.js'),S=P.S,H=Math.PI/2,Z={lx:0,ly:0,rx:0,ry:0,lt:0,rt:0};
 // jak często wychodzi to, co pokazują gałki. at: rurka albo murek; podjazd pod kątem an, środek lotu trafia w odległość off od krawędzi
 const K={'puszczone':{}, '50-50':{ly:1,ry:-1},'5-0':{ry:-1},'5-0 krzywo':{ry:-.92,rx:.38},'nosegrind':{ly:1},'crooked':{lx:.7,ly:.7},'salad':{rx:-.7,ry:-.7},'noseslide':{lx:1},'tailslide':{rx:1},'do środka':{lx:1,rx:-1},'na zewnątrz':{lx:-1,rx:1}};
