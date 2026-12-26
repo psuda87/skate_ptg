@@ -65,6 +65,7 @@ Jeśli zadanie wymaga zmiany w pliku drugiej strony (na przykład nowego zdarzen
 
 ## Deska i miejsce przy murkach
 - Kształt blatu (obrys, podgięcia, wklęśnięcie) jest liczony w `src/deck.js` z wymiarów prawdziwego blatu 8,5 cala. Stopy, kolizje z rurkami i deski w sklepie biorą kształt stamtąd. `src/board.js` to same trucki i kółka.
+- Profil blatu: kąty, promień i głębokość wklęśnięcia są z tabeli Powell Peralta (K15), a fala wzdłuż blatu (`ang`, `DEPTH`) z pomiaru gotowego modelu 3D. Z tego modelu wzięto tylko liczby, nie siatkę. Podgląd samej deski: `node test/deska.js`.
 - Podczas jazdy `sideClear` w `src/physics.js` odsuwa deskę od murka, zanim noga lub blat w niego wejdzie. Cały plac sprawdza `node test/przenikanie.js` (przeglądarka).
 - Ruch nóg przy odpychaniu sprawdza `node test/push.js`. Z nazwą pliku zapisuje klatki do obejrzenia.
 
