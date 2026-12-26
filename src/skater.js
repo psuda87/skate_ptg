@@ -21,10 +21,10 @@ const Skater = (() => {
     const geo=(r,ix=r.i)=>{ const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.BufferAttribute(r.p,3)); G.setAttribute('normal',new THREE.BufferAttribute(r.n,3)); if(r.u)G.setAttribute('uv',new THREE.BufferAttribute(r.u,2,true)); G.setIndex(ix); return G; };
     const pick=(r,f)=>{ const o=[]; for(let i=0;i<r.i.length;i+=3) if(f(r.p[r.i[i]*3],r.p[r.i[i]*3+1]))o.push(r.i[i],r.i[i+1],r.i[i+2]); return geo(r,o); };
     const M=(o,k)=>Gfx.patch(new THREE.MeshStandardMaterial(o),k||{});
-    const grip=T2(512,128,(c,w,h)=>{ c.fillStyle='#262628';c.fillRect(0,0,w,h);
-      // papier zużyty jak w klipie z Session: kurz na całości, a pod stopami i na podgięciach przetarty na szaro
-      for(const [x,y,rx,ry,a] of[[.5,.5,.5,.5,.10],[.20,.5,.12,.42,.26],[.71,.5,.13,.42,.26],[.045,.5,.07,.40,.24],[.955,.5,.07,.40,.24]]){ c.save();c.translate(x*w,y*h);c.scale(rx*w,ry*h);const q=c.createRadialGradient(0,0,.1,0,0,1);q.addColorStop(0,`rgba(168,158,142,${a})`);q.addColorStop(.6,`rgba(168,158,142,${a*.6})`);q.addColorStop(1,'rgba(168,158,142,0)');c.fillStyle=q;c.beginPath();c.arc(0,0,1,0,7);c.fill();c.restore(); }
-      noise(c,w,h,16000,.24); for(let i=0;i<60;i++){ c.fillStyle=`rgba(190,184,172,${Math.random()*.10})`; const x=(Math.random()<.5?.18+Math.random()*.16:.62+Math.random()*.2)*w; c.beginPath();c.ellipse(x,h*(.25+Math.random()*.5),18+Math.random()*26,5+Math.random()*7,Math.random()*3,0,7);c.fill(); } },true);
+    const grip=T2(1024,256,(c,w,h)=>{ c.fillStyle='#262628';c.fillRect(0,0,w,h);
+      // papier równy i drobny jak na zdjęciach desek; pod stopami i na podgięciach tylko lekko przetarty
+      for(const [x,y,rx,ry,a] of[[.5,.5,.55,.6,.10],[.21,.5,.17,.55,.11],[.72,.5,.18,.55,.11],[.05,.5,.09,.46,.13],[.95,.5,.09,.46,.13]]){ c.save();c.translate(x*w,y*h);c.scale(rx*w,ry*h);const q=c.createRadialGradient(0,0,.1,0,0,1);q.addColorStop(0,`rgba(168,158,142,${a})`);q.addColorStop(.6,`rgba(168,158,142,${a*.6})`);q.addColorStop(1,'rgba(168,158,142,0)');c.fillStyle=q;c.beginPath();c.arc(0,0,1,0,7);c.fill();c.restore(); }
+      noise(c,w,h,90000,.15); for(let i=0;i<46;i++){ c.fillStyle=`rgba(190,184,172,${Math.random()*.045})`; const x=(Math.random()<.5?.18+Math.random()*.16:.62+Math.random()*.2)*w; c.beginPath();c.ellipse(x,h*(.25+Math.random()*.5),36+Math.random()*52,10+Math.random()*14,Math.random()*3,0,7);c.fill(); } },true);
     // siedem warstw klonu, środkowa barwiona
     const ply=T2(1024,64,(c,w,h)=>{ const P=['#c59a63','#b98a52','#cfa874','#7d2a22','#cba06a','#b58750','#c79c66']; for(let i=0;i<7;i++){c.fillStyle=P[i];c.fillRect(0,i*h/7,w,h/7+1);c.fillStyle='rgba(60,35,15,.45)';c.fillRect(0,i*h/7,w,1.4);} for(let i=0;i<1500;i++){c.fillStyle=`rgba(70,40,15,${Math.random()*.12})`;c.fillRect(Math.random()*w,Math.random()*h,20+Math.random()*50,1);} },true);
     // grafika blatu ze zdjęcia: nos po lewej, na desce oglądanej od spodu odbity w poziomie
